@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>中考复习 · 初中化学 · 初中物理 · 初中生物</title>
+<!-- 站点图标：紫色圆角「中」字（assets/icons，由 tools/make_icons.py 生成） -->
+<link rel="icon" href="assets/icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="assets/icons/favicon-96.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<!-- 题库（3.5 MB）、公式引擎及其样式均不入首屏关键路径：由 app.js 按需加载 -->
+<link rel="stylesheet" href="assets/css/ui-feedback.css">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/modules.css">
+<link rel="stylesheet" href="assets/css/preview.css">
+<link rel="stylesheet" href="assets/css/beauty.css">
+</head>
+<body>
+
+<!-- ===== 侧边导航栏（固定定位，默认展开，可折叠） ===== -->
+<aside class="sidebar" id="sidebar" aria-label="主导航">
+    <div class="sidebar-head">
+        <span class="sidebar-logo"><svg class="ui-icon" aria-hidden="true"><use href="#i-book"></use></svg></span>
+        <span class="sidebar-title">中考复习</span>
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" title="收起侧边栏" aria-label="收起侧边栏" aria-expanded="true"><svg class="ui-icon" aria-hidden="true"><use href="#i-chevron-left"></use></svg></button>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="side-group">
+            <button class="side-primary active" data-menu="learn" type="button">
+                <svg class="ui-icon" aria-hidden="true"><use href="#i-book"></use></svg><span class="side-label">学习</span>
+                <svg class="ui-icon side-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+            </button>
+            <div class="side-submenu open" data-submenu="learn">
+                <button class="side-sub active" data-view="preview" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-lightbulb"></use></svg><span class="side-label">预习</span></button>
+                <button class="side-sub" data-view="review" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-book"></use></svg><span class="side-label">复习</span></button>
+                <button class="side-sub" data-view="quiz" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-edit"></use></svg><span class="side-label">刷题</span></button>
+                <button class="side-sub" data-view="test" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-target"></use></svg><span class="side-label">测试</span></button>
+            </div>
+        </div>
+        <div class="side-group">
+            <button class="side-primary" data-menu="material" type="button">
+                <svg class="ui-icon" aria-hidden="true"><use href="#i-download"></use></svg><span class="side-label">资料</span>
+            </button>
+        </div>
+        <div class="side-group">
+            <button class="side-primary" data-menu="tools" type="button">
+                <svg class="ui-icon" aria-hidden="true"><use href="#i-grid"></use></svg><span class="side-label">功能</span>
+                <svg class="ui-icon side-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+            </button>
+            <div class="side-submenu" data-submenu="tools">
+                <button class="side-sub" data-view="calculator" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-function"></use></svg><span class="side-label">计算器</span></button>
+                <button class="side-sub" data-view="whiteboard" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-palette"></use></svg><span class="side-label">在线白板</span></button>
+                <button class="side-sub" data-view="notes" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-note"></use></svg><span class="side-label">快速笔记</span></button>
+                <div id="toolSlotHost" class="tool-slot-host"></div>
+            </div>
+        </div>
+        <div class="side-group">
+            <button class="side-primary" data-menu="mine" type="button">
+                <svg class="ui-icon" aria-hidden="true"><use href="#i-star"></use></svg><span class="side-label">我的</span>
+            </button>
+        </div>
+    </nav>
+    <div class="sidebar-foot"><span class="side-label">中考加油</span></div>
+</aside>
+<button class="sidebar-fab" id="sidebarFab" type="button" title="展开侧边栏" aria-label="展开侧边栏" hidden><svg class="ui-icon" aria-hidden="true"><use href="#i-list"></use></svg></button>
+
+<!-- ===== 视图容器 ===== -->
+<div class="view-shell" id="viewShell">
+
+<!-- 顶部导航栏（保留原有功能；视觉上作为内容区工具条） -->
+<nav class="navbar">
+    <div class="logo">
+        <span class="icon"><svg class="ui-icon" aria-hidden="true"><use href="#i-book"></use></svg></span>
+        <span class="icon-text">中考复习</span>
+    </div>
+    <div class="nav-tabs" id="quickActions" role="toolbar" aria-label="常用组件快捷方式">
+        <button class="nav-tab quick-action" data-quick="quiz" type="button" title="刷题"><svg class="ui-icon" aria-hidden="true"><use href="#i-edit"></use></svg><span>刷题</span></button>
+        <button class="nav-tab quick-action" data-quick="whiteboard" type="button" title="在线白板"><svg class="ui-icon" aria-hidden="true"><use href="#i-palette"></use></svg><span>白板</span></button>
+        <button class="nav-tab quick-action" data-quick="calculator" type="button" title="计算器"><svg class="ui-icon" aria-hidden="true"><use href="#i-function"></use></svg><span>计算</span></button>
+        <button class="nav-tab quick-action" data-quick="notes" type="button" title="快速笔记"><svg class="ui-icon" aria-hidden="true"><use href="#i-note"></use></svg><span>笔记</span></button>
+        <button class="nav-tab quick-action" data-quick="material" type="button" title="资料下载"><svg class="ui-icon" aria-hidden="true"><use href="#i-download"></use></svg><span>资料</span></button>
+        <button class="nav-tab quick-action" data-quick="mine" type="button" title="我的学习"><svg class="ui-icon" aria-hidden="true"><use href="#i-star"></use></svg><span>我的</span></button>
+    </div>
+    <button class="quiz-nav-btn" id="quizNavBtn" title="进入刷题模式"><svg class="ui-icon" aria-hidden="true"><use href="#i-edit"></use></svg> <span id="quizNavLabel">刷题</span></button>
+    <a class="quiz-nav-btn wb-entry" href="whiteboard.html" title="进入独立白板（与文章批注完全隔离）"><svg class="ui-icon" aria-hidden="true"><use href="#i-palette"></use></svg> 白板</a>
+</nav>
+
+<!-- 搜索区域 -->
+<div class="search-section">
+    <div class="search-box">
+        <span class="search-icon"><svg class="ui-icon" aria-hidden="true"><use href="#i-search"></use></svg></span>
+        <input type="text" id="searchInput" placeholder="输入关键词搜索，如：光的反射、血液循环、氧化还原、压强..." autocomplete="off">
+    </div>
+    <div class="filter-chips" id="filterChips">
+        <span class="chip active" data-cat="all">全部</span>
+        <span class="chip" data-cat="chem">化学</span>
+        <span class="chip" data-cat="phys">物理</span>
+        <span class="chip" data-cat="metal">金属</span>
+        <span class="chip" data-cat="bio">生物</span>
+        <span class="chip" data-cat="notes">笔记</span>
+        <span class="chip" data-cat="motivation">励志</span>
+        <span class="chip" data-cat="writing">范文</span>
+    </div>
+    <button class="lab-filter-btn" id="labFilterBtn" type="button" title="仅显示带实验解析的知识点"><svg class="ui-icon" aria-hidden="true"><use href="#i-flask"></use></svg> 只看实验</button>
+    <select class="sort-select" id="sortSelect">
+        <option value="default">默认顺序</option>
+        <option value="category">按类别</option>
+        <option value="type">按类型</option>
+        <option value="title">按标题</option>
+    </select>
+    <span class="result-count" id="resultCount"></span>
+</div>
+
+<!-- ===== 学科筛选器（学习模块统一组件，所有二级子菜单共用） ===== -->
+<div class="subject-filter-bar" id="subjectFilterBar" data-view-scope="preview">
+    <span class="subject-filter-label">学科筛选</span>
+    <div class="subject-chips" id="subjectChips">
+        <button class="subject-chip active" data-subject="all" type="button">全部</button>
+        <button class="subject-chip" data-subject="语文" type="button">语文</button>
+        <button class="subject-chip" data-subject="数学" type="button">数学</button>
+        <button class="subject-chip" data-subject="英语" type="button">英语</button>
+        <button class="subject-chip" data-subject="科学" type="button">科学</button>
+        <button class="subject-chip" data-subject="社政" type="button">社政</button>
+    </div>
+    <span class="subject-filter-count" id="subjectFilterCount"></span>
+</div>
+
+<!-- ===== 学习：预习 / 复习 / 测试 视图（刷题沿用原 quizPanel） ===== -->
+<section class="mod-view" id="view-preview" data-view="preview">
+    <div class="mod-head"><h2>预习</h2><p>按学科浏览知识点，提前建立知识框架</p></div>
+    <div class="mod-list" id="previewList"></div>
+</section>
+<section class="mod-view" id="view-review" data-view="review">
+    <div class="mod-head"><h2>复习</h2><p>巩固已学知识点，重点突破易错易混</p></div>
+    <div class="mod-list" id="reviewList"></div>
+</section>
+<section class="mod-view" id="view-test" data-view="test">
+    <div class="mod-head"><h2>测试</h2><p>自由抽题训练，或使用智能组卷生成标准考卷</p></div>
+    <div class="test-panel" id="testPanel">
+        <div class="test-mode-tabs" id="testModeTabs">
+            <button class="test-mode active" data-testmode="free" type="button">自由抽题</button>
+            <button class="test-mode" data-testmode="paper" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-grid"></use></svg> 智能组卷</button>
+        </div>
+        <div class="test-config" id="testFreeConfig">
+            <label>题量 <input type="number" id="testCount" min="1" max="50" value="10"></label>
+            <button class="mod-btn primary" id="testStartBtn" type="button">开始测试</button>
+            <span class="test-tip" id="testTip"></span>
+        </div>
+        <div class="test-config paper-config" id="testPaperConfig" hidden>
+            <label>卷面分值
+                <select id="paperTotal">
+                    <option value="100">100 分</option>
+                    <option value="120">120 分</option>
+                    <option value="160" selected>160 分（标准卷）</option>
+                </select>
+            </label>
+            <label>难度倾向
+                <select id="paperBias">
+                    <option value="balanced" selected>均衡（易中难搭配）</option>
+                    <option value="easy">偏基础</option>
+                    <option value="hard">偏提高</option>
+                </select>
+            </label>
+            <button class="mod-btn primary" id="paperStartBtn" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-grid"></use></svg> 生成试卷</button>
+            <span class="test-tip" id="paperTip"></span>
+        </div>
+        <div class="paper-blueprint" id="paperBlueprint" hidden></div>
+        <div id="testArea"></div>
+    </div>
+</section>
+
+<!-- ===== 资料：下载入口 ===== -->
+<section class="mod-view" id="view-material" data-view="material">
+    <div class="mod-head"><h2>复习资料下载</h2><p>成套题库、专项突破、英语试卷与听力、教学课件、同步讲义。按分类筛选或搜索关键词：点击资料名或「预览」可在线查看（支持 PDF、Word、PPT、图片、音频、纯文本），点「下载」保存到本地；资源使用相对路径，适配 GitHub Pages。</p></div>
+    <div class="download-toolbar">
+        <input type="search" id="materialSearch" placeholder="搜索资料名称（支持空格多关键词）…" autocomplete="off" aria-label="搜索资料">
+        <span class="download-count" id="downloadCount"></span>
+    </div>
+    <div class="download-tabs" id="materialTabs" role="tablist" aria-label="资料分类"></div>
+    <div class="download-list" id="downloadList"></div>
+</section>
+
+<!-- ===== 功能：三大工具 + 扩展插槽 ===== -->
+<section class="mod-view" id="view-calculator" data-view="calculator">
+    <div class="mod-head"><h2>基础数学计算器</h2><p>四则运算、常用函数、连续运算与历史记录</p></div>
+    <div class="calc" id="calc">
+        <div class="calc-display" id="calcDisplay">0</div>
+        <div class="calc-memory" id="calcMemory"></div>
+        <div class="calc-keys" id="calcKeys"></div>
+        <div class="calc-history"><div class="calc-history-head">历史记录 <button class="mod-btn tiny" id="calcClearHistory" type="button">清空</button></div><div id="calcHistory"></div></div>
+    </div>
+</section>
+<section class="mod-view" id="view-whiteboard" data-view="whiteboard">
+    <div class="mod-head"><h2>在线白板</h2><p>画笔、橡皮、颜色、粗细、清空与导出图片</p></div>
+    <div class="wb-toolbar" id="miniWbToolbar">
+        <button class="mod-btn" data-wb-tool="pen" type="button">画笔</button>
+        <button class="mod-btn" data-wb-tool="eraser" type="button">橡皮</button>
+        <label>颜色 <input type="color" id="miniWbColor" value="#1e293b"></label>
+        <label>粗细 <input type="range" id="miniWbWidth" min="1" max="24" value="3"></label>
+        <button class="mod-btn" id="miniWbClear" type="button">清空</button>
+        <button class="mod-btn primary" id="miniWbExport" type="button">导出图片</button>
+    </div>
+    <canvas class="mini-wb-canvas" id="miniWbCanvas" width="1000" height="560"></canvas>
+</section>
+<section class="mod-view" id="view-notes" data-view="notes">
+    <div class="mod-head"><h2>快速笔记</h2><p>参考 Obsidian 模式：富文本、标签分类、本地持久化与搜索</p></div>
+    <div class="notes-app" id="notesApp">
+        <div class="notes-side">
+            <input type="search" id="noteSearch" placeholder="搜索笔记内容或标签…" autocomplete="off">
+            <div class="note-tags" id="noteTags"></div>
+            <div class="note-list" id="noteList"></div>
+            <button class="mod-btn primary" id="noteNewBtn" type="button">+ 新建笔记</button>
+        </div>
+        <div class="notes-main">
+            <input type="text" id="noteTitle" placeholder="笔记标题" maxlength="80">
+            <div class="note-editor-toolbar">
+                <button class="mod-btn tiny" data-note-cmd="bold" type="button">B</button>
+                <button class="mod-btn tiny" data-note-cmd="italic" type="button"><i>I</i></button>
+                <button class="mod-btn tiny" data-note-cmd="underline" type="button"><u>U</u></button>
+                <button class="mod-btn tiny" data-note-cmd="insertUnorderedList" type="button">列表</button>
+                <button class="mod-btn tiny" data-note-cmd="formatBlock" type="button">标题</button>
+            </div>
+            <div class="note-editor" id="noteEditor" contenteditable="true" data-placeholder="开始记录…（支持 Ctrl+B / Ctrl+I）"></div>
+            <div class="note-foot">
+                <input type="text" id="noteTagInput" placeholder="输入标签后回车添加" maxlength="30">
+                <span id="noteTagPreview" class="note-tag-preview"></span>
+                <button class="mod-btn" id="noteDeleteBtn" type="button">删除</button>
+                <button class="mod-btn primary" id="noteSaveBtn" type="button">保存</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== 我的：功能入口 + 成绩查询 ===== -->
+<section class="mod-view" id="view-mine" data-view="mine">
+    <div class="mod-head"><h2>我的学习</h2><p>学习数据与功能入口集中管理</p></div>
+    <div class="mine-stats" id="mineStats"></div>
+    <div class="mine-entries" id="mineEntries"></div>
+</section>
+<section class="mod-view" id="view-score" data-view="score">
+    <div class="mod-head"><h2>成绩查询 · 六维能力图谱</h2><p>基于近 30 天测试正确率与完成量综合加权计算</p></div>
+    <div class="score-layout">
+        <div class="radar-card"><div class="radar-wrap" id="radarWrap"></div><div class="radar-legend" id="radarLegend"></div></div>
+        <div class="reco-card"><h3>短板维度 · 针对性学习建议</h3><div id="weakRecommend"></div></div>
+    </div>
+</section>
+
+<!-- 主内容区 -->
+<main class="main-content">
+
+<!-- ===== 刷题面板 ===== -->
+<section class="quiz-panel" id="quizPanel">
+    <div class="quiz-intro">
+        <div class="quiz-intro-icon"><svg class="ui-icon" aria-hidden="true"><use href="#i-edit"></use></svg></div>
+        <div class="quiz-intro-text">
+            <h2>中考科学 · 刷题训练</h2>
+            <p>共 <b id="quizTotal">加载中…</b> 道题目（必刷 1000 + 压轴 100 + 专项 500 + 地球与宇宙 100 + 模拟卷 360）· 支持顺序练习、随机练习、错题重做</p>
+        </div>
+        <button class="quiz-search-open" id="quizSearchOpen" type="button" title="打开全题库搜索面板"><svg class="ui-icon" aria-hidden="true"><use href="#i-search"></use></svg> 搜索题目</button>
+    </div>
+
+    <!-- 全题库搜索面板 -->
+    <div class="qsearch-panel" id="qsearchPanel" role="dialog" aria-label="题目搜索" aria-hidden="true">
+        <div class="qsearch-head">
+            <h3><svg class="ui-icon" aria-hidden="true"><use href="#i-search"></use></svg> 全题库搜索</h3>
+            <button class="qsearch-close" id="qsearchClose" type="button" title="关闭搜索"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+        </div>
+        <div class="qsearch-bar">
+            <input type="search" class="qsearch-input" id="qsearchInput" placeholder="输入题干、考点、知识点或答案关键词…" autocomplete="off">
+            <button class="qsearch-clear" id="qsearchClear" type="button" title="清空搜索词">清空</button>
+        </div>
+        <div class="qsearch-meta">
+            <span id="qsearchCount">输入关键词开始搜索</span>
+            <span class="qsearch-tip">支持多关键词（空格分隔，全部命中）</span>
+        </div>
+        <div class="qsearch-chips" id="qsearchChips"></div>
+        <div class="qsearch-results" id="qsearchResults"></div>
+    </div>
+
+    <div class="quiz-daily-goal" id="quizDailyGoal">
+        <div class="goal-left">
+            <span class="goal-icon"><svg class="ui-icon" aria-hidden="true"><use href="#i-target"></use></svg></span>
+            <div class="goal-info">
+                <div class="goal-title">每日刷题目标</div>
+                <div class="goal-sub">今天已完成 <b id="goalDone">0</b> / <span id="goalTarget">20</span> 题</div>
+            </div>
+        </div>
+        <div class="goal-center">
+            <div class="goal-track"><div class="goal-fill" id="goalFill"></div></div>
+            <div class="goal-msg" id="goalMsg">坚持每日一练，积少成多！</div>
+        </div>
+        <div class="goal-right">
+            <label for="goalInput">每天做</label>
+            <input type="number" id="goalInput" min="1" max="500" value="20" title="设置每日目标题数">
+            <label for="goalInput">题</label>
+            <button class="goal-save" id="goalSaveBtn" type="button">保存目标</button>
+        </div>
+    </div>
+
+    <!-- 学习概览：基于本机练习数据实时统计 -->
+    <section class="study-stats" id="studyStats" aria-label="学习概览">
+        <div class="stat-card"><span class="stat-num" id="statToday">0</span><span class="stat-label">今日答题</span></div>
+        <div class="stat-card"><span class="stat-num" id="statAccuracy">—</span><span class="stat-label">今日正确率</span></div>
+        <div class="stat-card"><span class="stat-num" id="statStreak">0</span><span class="stat-label">连续打卡（天）</span></div>
+        <div class="stat-card"><span class="stat-num" id="statTotal">0</span><span class="stat-label">累计答题</span></div>
+        <div class="stat-card"><span class="stat-num" id="statWrong">0</span><span class="stat-label">错题待复习</span></div>
+    </section>
+
+    <div class="study-tools">
+        <button class="study-tool-btn" id="exportProgressBtn" type="button" title="把答题进度、草稿纸与白板导出为 JSON 备份"><svg class="ui-icon" aria-hidden="true"><use href="#i-download"></use></svg> 导出学习数据</button>
+        <button class="study-tool-btn" id="importProgressBtn" type="button" title="从 JSON 备份恢复学习数据"><svg class="ui-icon" aria-hidden="true"><use href="#i-upload"></use></svg> 导入学习数据</button>
+        <input type="file" id="importProgressFile" accept="application/json,.json" hidden>
+    </div>
+
+    <div class="quiz-toolbar">
+        <div class="quiz-mode-tabs">
+            <button class="quiz-mode active" data-mode="sequence"><svg class="ui-icon" aria-hidden="true"><use href="#i-list"></use></svg> 顺序练习</button>
+            <button class="quiz-mode" data-mode="random"><svg class="ui-icon" aria-hidden="true"><use href="#i-shuffle"></use></svg> 随机练习</button>
+            <button class="quiz-mode" data-mode="wrong"><svg class="ui-icon" aria-hidden="true"><use href="#i-star"></use></svg> 错题重做 <span class="quiz-wrong-count" id="quizWrongCount">0</span></button>
+        </div>
+        <div class="qno-jump-bar">
+            <label for="qnoJumpInput">题号跳转</label>
+            <input type="text" id="qnoJumpInput" inputmode="numeric" placeholder="输入题号 0000–9999" maxlength="4">
+            <button class="qno-jump-btn" id="qnoJumpBtn" type="button">跳转</button>
+            <span class="qno-jump-msg" id="qnoJumpMsg" role="status" aria-live="polite"></span>
+        </div>
+        <div class="quiz-filters">
+            <select class="quiz-select" id="quizSection" title="按板块筛选">
+                <option value="all">全部板块</option>
+                <option value="物理">物理</option>
+                <option value="化学">化学</option>
+                <option value="生物">生物</option>
+                <option value="地球与宇宙">地球与宇宙</option>
+                <option value="地理">地理</option>
+                <option value="综合">综合模拟</option>
+            </select>
+            <select class="quiz-select" id="quizType" title="按题型筛选">
+                <option value="all">全部题型</option>
+                <option value="选择题">选择题</option>
+                <option value="填空题">填空题</option>
+                <option value="实验探究题">实验探究题</option>
+                <option value="作图题">作图题</option>
+                <option value="解答题">解答题</option>
+                <option value="综合题">综合题</option>
+                <option value="压轴题">压轴题</option>
+            </select>
+            <select class="quiz-select" id="quizSource" title="按题库来源筛选">
+                <option value="all">全部题库</option>
+                <option value="必刷1000题">必刷1000题</option>
+                <option value="压轴题100题">压轴题100题</option>
+                <option value="易错易混淆">易错易混淆专项</option>
+                <option value="热学专项100题">热学专项100题</option>
+                <option value="电学专项100题">电学专项100题</option>
+                <option value="光学专项100题">光学专项100题</option>
+                <option value="力学专项100题">力学专项100题</option>
+                <option value="地球与宇宙专项100题">地球与宇宙专项</option>
+                <option value="中考科学模拟卷">中考科学模拟卷(10套)</option>
+                <option value="电学综合题">电学综合题(修正版)</option>
+            </select>
+            <select class="quiz-select" id="quizDifficulty" title="按难度筛选">
+                <option value="all">全部难度</option>
+                <option value="易">易</option>
+                <option value="中">中</option>
+                <option value="难">难</option>
+            </select>
+            <input type="text" class="quiz-search" id="quizSearch" placeholder="搜索题干/考点…" title="搜索题库">
+            <label class="quiz-exclude" title="默认开启：在「顺序练习 / 随机练习」中跳过既已答过、又被标记的题目（全局生效，覆盖所有题库来源）。「错题重做」模式自动忽略本选项，以便重做错题。">
+                <input type="checkbox" id="quizExcludeMarkedDone" checked> 跳过已答标记题
+                <span class="quiz-exclude-count" id="quizExcludeCount"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="quiz-statusbar">
+        <span class="quiz-progress-text" id="quizProgressText">题库加载中…</span>
+        <div class="quiz-progress-track"><div class="quiz-progress-fill" id="quizProgressFill"></div></div>
+        <span class="quiz-done-text" id="quizDoneText">已答 0 题</span>
+    </div>
+
+    <div id="quizQuestionArea"></div>
+
+    <div class="quiz-controls">
+        <button class="quiz-btn ghost" id="quizPrevBtn">← 上一题</button>
+        <button class="quiz-btn primary" id="quizAnswerBtn"><svg class="ui-icon" aria-hidden="true"><use href="#i-eye"></use></svg> <span id="quizAnswerLabel">显示答案</span></button>
+        <button class="quiz-btn ghost" id="quizMarkBtn"><svg class="ui-icon" aria-hidden="true"><use href="#i-star"></use></svg> <span class="quiz-mark-label">标记错题</span></button>
+        <button class="quiz-btn primary" id="quizNextBtn">下一题 →</button>
+    </div>
+    <div class="quiz-hint">快捷键：<kbd>←</kbd> <kbd>→</kbd> 切题 · <kbd>空格</kbd> 显示/隐藏答案 · <kbd>A</kbd>–<kbd>D</kbd> 选择选项（作答输入框内不触发）</div>
+</section>
+    <div class="legend-bar">
+        <span class="legend-title"><svg class="ui-icon" aria-hidden="true"><use href="#i-book"></use></svg> 复习图例</span>
+        <span class="legend-item"><span class="legend-badge easy"><svg class="ui-icon" aria-hidden="true"><use href="#i-warning"></use></svg> 易错</span> 容易出错的知识点</span>
+        <span class="legend-item"><span class="legend-badge confuse"><svg class="ui-icon" aria-hidden="true"><use href="#i-swap"></use></svg> 易混</span> 容易混淆的概念</span>
+        <span class="legend-item"><span class="legend-badge lab"><svg class="ui-icon" aria-hidden="true"><use href="#i-flask"></use></svg> 实验解析</span> 目的·原理·步骤·现象</span>
+        <span class="legend-item"><svg class="ui-icon" aria-hidden="true"><use href="#i-image"></use></svg> 图文结合 · 覆盖初中全册</span>
+    </div>
+    <div id="contentArea"></div>
+</main>
+
+<!-- 回到顶部 -->
+<button class="back-to-top" id="backToTop" title="回到顶部"><svg class="ui-icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg></button>
+
+</div><!-- /.view-shell -->
+
+<!-- 临时批注工具 -->
+<canvas class="annotation-ink-canvas" id="annotationInkCanvas" aria-hidden="true"></canvas>
+<canvas class="annotation-laser-canvas" id="annotationLaserCanvas" aria-hidden="true"></canvas>
+<svg class="annotation-layer" id="annotationLayer" aria-hidden="true"></svg>
+<div class="annotation-toolbar" id="annotationToolbar" role="toolbar" aria-label="临时批注工具">
+    <button class="annotation-tool" id="annotationCollapse" type="button" aria-label="收起批注工具" title="收起为可拖动悬浮球"><svg class="ui-icon" aria-hidden="true"><use href="#i-minus"></use></svg></button>
+    <span class="annotation-toolbar-label">临时标注</span>
+    <button class="annotation-tool" type="button" data-annotation-tool="note" aria-pressed="false" title="点击页面位置添加文字批注"><svg class="ui-icon" aria-hidden="true"><use href="#i-note"></use></svg> 批注</button>
+    <button class="annotation-tool" type="button" data-annotation-tool="pen" aria-pressed="false" title="按住并拖动自由画笔"><svg class="ui-icon" aria-hidden="true"><use href="#i-pen"></use></svg> 画笔</button>
+    <button class="annotation-tool" type="button" data-annotation-tool="circle" aria-pressed="false" title="拖动画出圈选"><svg class="ui-icon" aria-hidden="true"><use href="#i-circle"></use></svg> 圈画</button>
+    <button class="annotation-tool" type="button" data-annotation-tool="rectangle" aria-pressed="false" title="拖动画出矩形框"><svg class="ui-icon" aria-hidden="true"><use href="#i-square"></use></svg> 画框</button>
+    <button class="annotation-tool" type="button" data-annotation-tool="highlight" aria-pressed="false" title="拖动高亮内容"><svg class="ui-icon" aria-hidden="true"><use href="#i-highlighter"></use></svg> 高亮</button>
+    <button class="annotation-tool" type="button" data-annotation-tool="erase" aria-pressed="false" title="点击擦除标注"><svg class="ui-icon" aria-hidden="true"><use href="#i-eraser"></use></svg> 橡皮</button>
+    <button class="annotation-tool" type="button" data-annotation-action="coord" title="在页面中央一键生成平面直角坐标系并立即开始绘图"><svg class="ui-icon" aria-hidden="true"><use href="#i-grid"></use></svg> 坐标系</button>
+    <button class="annotation-tool" type="button" data-annotation-action="func" title="在坐标系上绘制函数图像，如 y=x^2-2*x+1"><svg class="ui-icon" aria-hidden="true"><use href="#i-function"></use></svg> 函数</button>
+    <button class="annotation-tool" type="button" data-annotation-tool="select" aria-pressed="false" title="选中并拖动；角点等比缩放、边中点拉伸变形、顶部圆点旋转（Shift 吸附 5°）"><svg class="ui-icon" aria-hidden="true"><use href="#i-select"></use></svg> 选择</button>
+    <button class="annotation-tool" type="button" data-annotation-tool="laser" aria-pressed="false" title="激光笔：高饱和亮色 + 白色高光芯，笔锋随压感变粗细，先写的部分约 3 秒淡出"><svg class="ui-icon" aria-hidden="true"><use href="#i-laser"></use></svg> 激光</button>
+    <label class="annotation-setting" title="设置批注颜色">颜色
+        <input class="annotation-color" id="annotationColor" type="color" value="#dc2626" aria-label="批注颜色">
+    </label>
+    <label class="annotation-setting" title="设置画笔粗细">粗细
+        <input class="annotation-thickness" id="annotationThickness" type="range" min="1" max="24" value="3" aria-label="画笔粗细">
+        <output class="annotation-thickness-value" id="annotationThicknessValue" for="annotationThickness">3px</output>
+    </label>
+    <button class="annotation-tool" id="annotationUndo" type="button" title="撤销上一步（Ctrl+Z）" aria-label="撤销" disabled><svg class="ui-icon" aria-hidden="true"><use href="#i-undo"></use></svg> 撤销</button>
+    <button class="annotation-tool" id="annotationRedo" type="button" title="重做（Ctrl+Shift+Z）" aria-label="重做" disabled><svg class="ui-icon" aria-hidden="true"><use href="#i-redo"></use></svg> 重做</button>
+    <button class="annotation-tool annotation-tool-clear" type="button" data-annotation-action="clear" title="清除所有临时标注"><svg class="ui-icon" aria-hidden="true"><use href="#i-trash"></use></svg> 清除</button>
+    <span class="annotation-hint" id="annotationHint">仅当前页面有效，刷新后清空</span>
+</div>
+<button class="annotation-fab" id="annotationFab" type="button" aria-label="展开批注工具" title="点击展开，拖动移动" hidden><svg class="ui-icon" aria-hidden="true"><use href="#i-pen"></use></svg></button>
+
+
+<!-- 图片灯箱 -->
+<div class="lightbox" id="lightbox">
+    <span class="lightbox-close" id="lightboxClose">&times;</span>
+    <img src="" alt="" id="lightboxImg">
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+</div>
+
+<!-- 页脚 -->
+<footer class="footer">
+    中考复习资料 · 初中化学 · 初中物理 · 初中生物 &nbsp;|&nbsp; 覆盖初中全册知识点，图文结合 · 易错易混重点标注
+</footer>
+
+
+
+<script defer src="assets/js/icons.js"></script>
+<script defer src="assets/js/ui-feedback.js"></script>
+<script defer src="assets/js/config.js"></script>
+<script defer src="assets/data/materials.js"></script>
+<script defer src="assets/js/preview.js"></script>
+<script defer src="assets/js/app.js"></script>
+<script defer src="assets/js/modules.js"></script>
+</body>
+</html>
