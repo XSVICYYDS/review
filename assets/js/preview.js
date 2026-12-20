@@ -52,7 +52,7 @@
     }
     function materialPath(it) { return (it && (it.path || it.name)) || ''; }
     function materialHref(it) {
-        // 统一由 config.js 解析：带 repo 的资料指向 ../bank-0X/，否则回落 static/download/
+        // 统一由 config.js 解析：带 repo 的资料指向 ../<仓库名>/，否则回落 static/download/
         if (typeof global.zkMaterialHref === 'function') return global.zkMaterialHref(it);
         return 'static/download/' + materialPath(it).split('/').map(encodeURIComponent).join('/');
     }

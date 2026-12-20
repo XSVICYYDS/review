@@ -805,7 +805,7 @@
         return it.path || it.name;
     }
     // 子目录里的资料用「路径分段编码」，避免中文/空格/括号在部分服务器上 404
-    // 多仓库布局下由 config.js 的 zkMaterialHref 统一解析到 ../bank-0X/，单仓库回落 static/download/
+    // 多仓库布局下由 config.js 的 zkMaterialHref 统一解析到 ../<仓库名>/，单仓库回落 static/download/
     function materialHref(it) {
         if (typeof global.zkMaterialHref === 'function') return global.zkMaterialHref(it);
         return 'static/download/' + materialPath(it).split('/').map(encodeURIComponent).join('/');
@@ -827,7 +827,7 @@
     function localFilePath(it) {
         if (location.protocol !== 'file:') return '';
         var dir = decodeURIComponent(location.pathname || '').replace(/\/[^/]*$/, '');
-        // 兼容 ../bank-0X/ 形式的相对地址，归一化后给出本机绝对路径
+        // 兼容 ../<仓库名>/ 形式的相对地址，归一化后给出本机绝对路径
         var rel = decodeURIComponent(materialHref(it));
         var parts = (dir + '/' + rel).split('/'), out = [];
         parts.forEach(function (p) {
@@ -841,7 +841,7 @@
         var local = localFilePath(it);
         var msg = '当前预览环境没有提供这个文件（' + (reason || '资源不可访问') + '）。';
         if (local) msg += '\n本地位置：' + local + '\n可在资源管理器中打开，或部署到 GitHub Pages 后下载。';
-        else if (it.repo) msg += '\n请确认资源仓库 ' + it.repo + ' 已发布，且 bank-index 能访问 ../' + it.repo + '/ 目录。';
+        else if (it.repo) msg += '\n请确认资源仓库 ' + it.repo + ' 已发布，且 review 能访问 ../' + it.repo + '/ 目录。';
         else msg += '\n请确认 static/download/' + materialPath(it) + ' 已随站点一起部署。';
         if (typeof global.zkChoose === 'function') {
             var opts = [{ label: '知道了', value: 'close' }];
