@@ -1399,14 +1399,32 @@ let state = {
 // 统一反馈（zkToast / zkConfirm / zkSetItem）由 ui-feedback.js 提供，见 HTML 引入。
 
 // ===== 工具函数 =====
+// 同时转义引号：escapeHtml 的结果会用在 alt / data-caption / value 等属性中，
+// 只转义 & < > 会在标题含双引号时破坏属性结构。
 function escapeHtml(str) {
-    return String(str == null ? '' : str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(str == null ? '' : str)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
+
+// 搜索热路径缓存：DATA 为静态数据，纯文本、小写文本与高亮正则只计算一次即可复用。
+// 搜索框每输入一次会对全部条目做匹配，缓存后单次筛选不再重复拼接长文本。
+const plainTextCache = new Map();
+const plainTextLowerCache = new Map();
+let hlRegexCache = { keyword: null, regex: null };
+let snippetRegexCache = { keyword: null, regex: null };
 
 function highlightText(text, keyword) {
     if (!keyword) return text;
-    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(${escaped})`, 'gi');
+    let regex;
+    if (hlRegexCache.keyword === keyword) {
+        regex = hlRegexCache.regex;
+    } else {
+        const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        regex = new RegExp(`(${escaped})`, 'gi');
+        hlRegexCache = { keyword: keyword, regex: regex };
+    }
+    regex.lastIndex = 0;
     // 只在标签之外的文本节点高亮，避免破坏 <img src="data:..."> 等属性里的 base64。
     return String(text).split(/(<[^>]*>)/g).map(part => {
         if (part.charAt(0) === '<') return part;
@@ -1415,6 +1433,8 @@ function highlightText(text, keyword) {
 }
 
 function getPlainText(item) {
+    const cacheKey = item && item.id != null ? item.id : null;
+    if (cacheKey != null && plainTextCache.has(cacheKey)) return plainTextCache.get(cacheKey);
     let text = item.title + " ";
     if (item.body) text += item.body.replace(/<[^>]+>/g, '') + " ";
     if (item.keywords) text += item.keywords.join(" ") + " ";
@@ -1439,14 +1459,30 @@ function getPlainText(item) {
         (lab.safety || []).forEach(s => text += s + " ");
         (lab.trouble || []).forEach(s => text += s.join(" ") + " ");
     }
+    if (cacheKey != null) plainTextCache.set(cacheKey, text);
     return text;
+}
+
+function getPlainTextLower(item) {
+    const cacheKey = item && item.id != null ? item.id : null;
+    if (cacheKey != null && plainTextLowerCache.has(cacheKey)) return plainTextLowerCache.get(cacheKey);
+    const lower = getPlainText(item).toLowerCase();
+    if (cacheKey != null) plainTextLowerCache.set(cacheKey, lower);
+    return lower;
 }
 
 function getSnippet(item, keyword) {
     if (!keyword) return null;
     const plainText = getPlainText(item);
-    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(.{0,40})(${escaped})(.{0,60})`, 'gi');
+    let regex;
+    if (snippetRegexCache.keyword === keyword) {
+        regex = snippetRegexCache.regex;
+    } else {
+        const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        // 只取首个命中，不需要 g 标志（避免复用 exec 时 lastIndex 递增导致漏匹配）
+        regex = new RegExp(`(.{0,40})(${escaped})(.{0,60})`, 'i');
+        snippetRegexCache = { keyword: keyword, regex: regex };
+    }
     const match = regex.exec(plainText);
     if (match) {
         let snippet = (match[1] ? "..." + match[1] : "") + match[2] + (match[3] ? match[3] + "..." : "");
@@ -1458,8 +1494,7 @@ function getSnippet(item, keyword) {
 
 function matchesKeyword(item, keyword) {
     if (!keyword) return true;
-    const text = getPlainText(item).toLowerCase();
-    return text.includes(keyword.toLowerCase());
+    return getPlainTextLower(item).includes(keyword.toLowerCase());
 }
 
 function matchesCategory(item, category) {
@@ -1550,11 +1585,11 @@ function renderItem(item, keyword) {
     }
 
     return `
-    <article class="content-item cat-${item.cat}" data-id="${item.id}">
+    <article class="content-item cat-${escapeHtml(item.cat)}" data-id="${escapeHtml(item.id)}">
         <div class="item-header">
             <span class="item-emoji">${meta.emoji}</span>
             <span class="item-tag">${catInfo.icon} ${catInfo.name}</span>
-            <span class="item-type">${item.type}</span>
+            <span class="item-type">${escapeHtml(item.type || '')}</span>
             <span class="item-title">${keyword ? highlightText(escapeHtml(item.title), keyword) : escapeHtml(item.title)}</span>
         </div>
         <div class="item-body">
@@ -1848,11 +1883,16 @@ document.getElementById("sortSelect").addEventListener("change", function(e) {
     renderContent();
 });
 
-// 回到顶部
+// 回到顶部（passive + rAF 节流：滚动时不再每个事件都触发样式读写）
 const backToTop = document.getElementById("backToTop");
+let backTopRaf = 0;
 window.addEventListener("scroll", function() {
-    backToTop.classList.toggle("visible", window.scrollY > 300);
-});
+    if (backTopRaf) return;
+    backTopRaf = requestAnimationFrame(function () {
+        backTopRaf = 0;
+        backToTop.classList.toggle("visible", window.scrollY > 300);
+    });
+}, { passive: true });
 backToTop.addEventListener("click", function() {
     window.scrollTo({ top: 0, behavior: "smooth" });
 });
@@ -2974,19 +3014,50 @@ function qbRenderEmptyQuestion(msg) {
 }
 
 // ===== 知识点 → 推荐习题（按标题/关键词匹配知识点 tn，无匹配时空状态） =====
+// 性能：每篇正文渲染都会调用本函数，原实现每次遍历全部 2000+ 道题并重复拼接/小写化，
+// 全量渲染时约 35 万次字符串操作。这里缓存「题目检索串」与「按知识点缓存的结果」，
+// 题库加载完成时清空缓存并补刷已渲染正文里的推荐区。
+const recHayCache = new Map();
+const recResultCache = new Map();
+function qbResetRecommendationCache() {
+    recHayCache.clear();
+    recResultCache.clear();
+}
 function qbRecommendedFor(item) {
-    if (!item) return [];
+    if (!item || !QB_QUESTIONS.length) return [];
+    const cacheKey = item.id != null ? item.id : null;
+    if (cacheKey != null && recResultCache.has(cacheKey)) return recResultCache.get(cacheKey);
     const keys = [item.title].concat(item.keywords || []).filter(Boolean).map(k => String(k).toLowerCase());
     const scored = [];
     QB_QUESTIONS.forEach((q, i) => {
-        const hay = String(q.tn || '') + ' ' + String(q.st || '').slice(0, 120);
-        const low = hay.toLowerCase();
+        let low = q.id != null ? recHayCache.get(q.id) : undefined;
+        if (low === undefined) {
+            low = (String(q.tn || '') + ' ' + String(q.st || '').slice(0, 120)).toLowerCase();
+            if (q.id != null) recHayCache.set(q.id, low);
+        }
         let score = 0;
         keys.forEach(k => { if (k && low.includes(k)) score += 1; });
         if (score > 0) scored.push({ i, q, score });
     });
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, 5);
+    const top = scored.slice(0, 5);
+    if (cacheKey != null) recResultCache.set(cacheKey, top);
+    return top;
+}
+function qbRefreshRecommendations() {
+    if (!QB_QUESTIONS.length) return;
+    const area = document.getElementById('contentArea');
+    if (!area) return;
+    const byId = new Map(DATA.map(x => [String(x.id), x]));
+    area.querySelectorAll('.content-item').forEach(function (node) {
+        const item = byId.get(node.getAttribute('data-id'));
+        if (!item) return;
+        const old = node.querySelector('.qb-rec');
+        if (!old) return;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = qbRenderRecommended(item);
+        if (tmp.firstElementChild) old.replaceWith(tmp.firstElementChild);
+    });
 }
 
 function qbRenderRecommended(item) {
@@ -3160,12 +3231,17 @@ if (quizExcludeToggle) {
 // ===== 全题库搜索 =====
 const QSEARCH_MAX = 200; // 结果上限，避免超大结果集拖慢渲染
 const qsearchState = { open: false, timer: null, query: '', results: [] };
+const qsearchTextCache = new Map(); // 题目检索串缓存：题干/选项等静态字段只拼接一次
 
 function qsearchFieldText(q) {
+    const cacheKey = q && q.id != null ? q.id : null;
+    if (cacheKey != null && qsearchTextCache.has(cacheKey)) return qsearchTextCache.get(cacheKey);
     // 汇总可供检索的文本字段，一次性小写化便于多关键词匹配
     const parts = [q.st, q.tn, q.p, q.a, q.an, q.tp, q.s, q.ty, q.d, '第' + q.n + '题'];
     if (q.o && q.o.length) q.o.forEach(opt => parts.push(opt.text));
-    return parts.filter(Boolean).join(' ').toLowerCase();
+    const text = parts.filter(Boolean).join(' ').toLowerCase();
+    if (cacheKey != null) qsearchTextCache.set(cacheKey, text);
+    return text;
 }
 
 function qsearchHighlight(text, terms) {
@@ -3253,13 +3329,26 @@ function qsearchRun() {
                 ${q.tn ? `<div class="qsearch-item-ans">考点：${qsearchHighlight(q.tn, terms)}</div>` : ''}
             </div>`;
         }).join('');
-        resultsEl.querySelectorAll('.qsearch-item').forEach(item => {
-            const jump = () => qsearchJump(item.getAttribute('data-qid'));
-            item.addEventListener('click', jump);
-            item.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(); } });
-        });
     }
 }
+
+// 搜索结果点击/回车：事件委托绑定一次，避免每次搜索都给 200 个结果项各挂 2 个监听器
+(function bindQsearchResults() {
+    const resultsEl = document.getElementById('qsearchResults');
+    if (!resultsEl) return;
+    function pickItem(target) {
+        return target && target.closest ? target.closest('.qsearch-item') : null;
+    }
+    resultsEl.addEventListener('click', function (e) {
+        const item = pickItem(e.target);
+        if (item) qsearchJump(item.getAttribute('data-qid'));
+    });
+    resultsEl.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const item = pickItem(e.target);
+        if (item) { e.preventDefault(); qsearchJump(item.getAttribute('data-qid')); }
+    });
+})();
 
 function qsearchJump(qid) {
     const idx = qsearchState.results.findIndex(q => q.id === qid);
@@ -5563,6 +5652,8 @@ qbRenderStats();
         if (Array.isArray(window.QB_QUESTIONS_DATA) && window.QB_QUESTIONS_DATA.length) {
             QB_QUESTIONS = window.QB_QUESTIONS_DATA;
             window.__zkQState = 'ready';
+            qbResetRecommendationCache();
+            qbRefreshRecommendations();
             return Promise.resolve(QB_QUESTIONS);
         }
         if (qPromise) return qPromise;
@@ -5583,6 +5674,8 @@ qbRenderStats();
                 QB_QUESTIONS = arr;
                 window.__zkQState = 'ready';
                 window.__zkQError = '';
+                qbResetRecommendationCache();
+                qbRefreshRecommendations();
                 if (typeof qbRenderStats === 'function') qbRenderStats();
                 if (typeof window.zkOnQuestionsReady === 'function') window.zkOnQuestionsReady();
                 if (typeof qbBuildList === 'function') qbBuildList();

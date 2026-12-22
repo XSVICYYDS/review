@@ -113,9 +113,15 @@ body.pv-open { overflow: hidden; }
 /* 图片：.pv-body 不滚动，由 .pv-image 承担缩放后的滚动 */
 .pv-body-image { display: flex; flex-direction: column; overflow: hidden; }
 .pv-image {
+    position: relative;
     flex: 1; min-height: 0; box-sizing: border-box; overflow: auto;
     display: flex; align-items: center; justify-content: center; padding: 20px;
     -webkit-overflow-scrolling: touch;
+}
+/* 图片加载指示：大图下载/解码期间居中显示，加载完成后由脚本移除 */
+.pv-img-spinner {
+    position: absolute; top: 50%; left: 50%; margin: -19px 0 0 -19px;
+    pointer-events: none;
 }
 .pv-image .pv-img {
     max-width: 100%; max-height: 100%; width: auto; height: auto;

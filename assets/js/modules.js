@@ -302,10 +302,20 @@
         paintList(view);
     }
 
+    // 知识点按 id 索引：详情弹窗打开时 O(1) 查找，避免每次遍历全部知识点
+    var knowledgeIndex = null, knowledgeIndexRef = null;
+    function findKnowledgeById(id) {
+        var list = global.zkData || [];
+        if (!knowledgeIndex || knowledgeIndexRef !== list) {
+            knowledgeIndex = {};
+            list.forEach(function (x) { knowledgeIndex[String(x.id)] = x; });
+            knowledgeIndexRef = list;
+        }
+        return knowledgeIndex[String(id)] || null;
+    }
     // 知识点完整详情：复用 app.js 的 renderItem，与复习正文区保持同一套渲染与公式处理
     function openKnowledgeDetail(id) {
-        var item = null;
-        (global.zkData || []).forEach(function (x) { if (String(x.id) === String(id)) item = x; });
+        var item = findKnowledgeById(id);
         if (!item) { toast('未找到对应知识点', 'warn'); return; }
         var html = (typeof global.renderItem === 'function')
             ? global.renderItem(item, '')
@@ -342,7 +352,8 @@
         });
     }
     function escapeHtml(s) {
-        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     /* ---------- 4. 学习：测试（真实作答 → 真实成绩） ---------- */
@@ -878,14 +889,30 @@
 
     var materialByPath = {};
     var currentMaterialList = []; // 当前筛选结果：供预览弹层「上一份 / 下一份」按当前列表切换
+    var materialListRef = null;
     function allMaterials() {
         // 清单由 tools/build_materials_manifest.py 递归扫描 static/download 自动生成
         if (Array.isArray(global.ZK_MATERIALS) && global.ZK_MATERIALS.length) {
-            materialByPath = {};
-            global.ZK_MATERIALS.forEach(function (it) { materialByPath[it.path || it.name] = it; });
+            // 清单数组未变化时复用索引，避免每次搜索/筛选都重建 407 条映射
+            if (global.ZK_MATERIALS !== materialListRef) {
+                materialListRef = global.ZK_MATERIALS;
+                materialByPath = {};
+                global.ZK_MATERIALS.forEach(function (it) { materialByPath[it.path || it.name] = it; });
+            }
             return global.ZK_MATERIALS;
         }
         return DOWNLOADS.map(function (d) { return { name: d[0], path: d[0], group: '其他资料', category: d[1], size: 0 }; });
+    }
+    // 资料搜索索引缓存：名称/分类/目录的规范化文本与资料对象一一对应，只计算一次
+    var materialSearchCache = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+    function materialSearchText(it) {
+        if (materialSearchCache) {
+            var cached = materialSearchCache.get(it);
+            if (cached !== undefined) return cached;
+        }
+        var text = normalizeName(it.name) + ' ' + normalizeName(it.category) + ' ' + normalizeName(it.dir);
+        if (materialSearchCache) materialSearchCache.set(it, text);
+        return text;
     }
     function formatSize(bytes) {
         if (!bytes) return '';
@@ -928,13 +955,18 @@
         }
         var list = allMaterials();
 
-        // 搜索框只绑定一次
+        // 搜索框只绑定一次（防抖：避免每次按键都重建 407 张卡片）
         var search = $('materialSearch');
         if (search && !search.dataset.ready) {
             search.dataset.ready = '1';
+            var searchTimer = null;
             search.addEventListener('input', function () {
-                materialQuery = normalizeName(this.value).trim();
-                renderDownloads();
+                var val = this.value;
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function () {
+                    materialQuery = normalizeName(val).trim();
+                    renderDownloads();
+                }, 120);
             });
         }
         // 分类标签
@@ -943,26 +975,35 @@
         var groups = MATERIAL_GROUPS.filter(function (g) { return counts[g]; });
         var tabs = $('materialTabs');
         if (tabs) {
-            tabs.innerHTML = [{ key: 'all', label: '全部' }].concat(groups.map(function (g) {
-                return { key: g, label: g };
-            })).map(function (g) {
-                var n = g.key === 'all' ? list.length : counts[g.key];
-                return '<button type="button" class="download-tab' + (materialGroup === g.key ? ' active' : '') +
-                    '" data-group="' + escapeHtml(g.key) + '" role="tab" aria-selected="' + (materialGroup === g.key) + '">' +
-                    escapeHtml(g.label) + '<small>' + n + '</small></button>';
-            }).join('');
-            tabs.onclick = function (e) {
-                var b = e.target.closest('.download-tab');
-                if (!b) return;
-                materialGroup = b.getAttribute('data-group');
-                renderDownloads();
-            };
+            // 仅在分类/数量/当前选中项变化时重建标签，搜索输入不再重写标签 DOM
+            var tabSig = materialGroup + '|' + list.length + '|' +
+                groups.map(function (g) { return g + ':' + counts[g]; }).join(',');
+            if (tabs.dataset.sig !== tabSig) {
+                tabs.dataset.sig = tabSig;
+                tabs.innerHTML = [{ key: 'all', label: '全部' }].concat(groups.map(function (g) {
+                    return { key: g, label: g };
+                })).map(function (g) {
+                    var n = g.key === 'all' ? list.length : counts[g.key];
+                    return '<button type="button" class="download-tab' + (materialGroup === g.key ? ' active' : '') +
+                        '" data-group="' + escapeHtml(g.key) + '" role="tab" aria-selected="' + (materialGroup === g.key) + '">' +
+                        escapeHtml(g.label) + '<small>' + n + '</small></button>';
+                }).join('');
+            }
+            if (!tabs.dataset.bound) {
+                tabs.dataset.bound = '1';
+                tabs.onclick = function (e) {
+                    var b = e.target.closest('.download-tab');
+                    if (!b) return;
+                    materialGroup = b.getAttribute('data-group');
+                    renderDownloads();
+                };
+            }
         }
 
         var kws = materialQuery.split(/\s+/).filter(Boolean);
         var filtered = list.filter(function (it) {
             if (materialGroup !== 'all' && it.group !== materialGroup) return false;
-            var text = normalizeName(it.name) + ' ' + normalizeName(it.category) + ' ' + normalizeName(it.dir);
+            var text = materialSearchText(it);
             return kws.every(function (k) { return text.indexOf(k) >= 0; });
         });
         currentMaterialList = filtered;
@@ -1110,10 +1151,16 @@
     function progress() {
         return global.zkProgress || global.qbProgress || null;
     }
+    // 本地日期键：与 app.js 的 qbToday() 保持一致。原先用 toISOString() 取 UTC 日期，
+    // 在 UTC+8 的 00:00–08:00 会取到前一天，导致「今日答题」与每日目标统计对不上。
+    function localDateKey() {
+        var d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
     function qbStats() {
         var p = progress();
         if (!p) return { today: 0, streak: 0, total: 0, wrong: 0, accuracy: '—', goal: 20 };
-        var today = new Date().toISOString().slice(0, 10);
+        var today = localDateKey();
         var ids = (p.dailyLog && p.dailyLog[today] && p.dailyLog[today].ids) || [];
         var graded = ids.filter(function (id) { return p.done[id] && typeof p.done[id].correct === 'boolean'; });
         var right = graded.filter(function (id) { return p.done[id].correct === true; });

@@ -67,6 +67,12 @@
                     r(result);
                 }
             }
+            // 并发调用保护：若上一个确认框尚未关闭，先按「取消」结束，避免其 Promise 永远挂起
+            if (confirmResolve) {
+                var prev = confirmResolve;
+                confirmResolve = null;
+                prev(false);
+            }
             confirmResolve = resolve;
             mask.querySelector('.zk-modal-title').textContent = title || '请确认';
             mask.querySelector('.zk-modal-body').textContent = message || '';
@@ -109,7 +115,10 @@
             });
             mask.addEventListener('click', function (e) { if (e.target === mask) close(null); });
             document.addEventListener('keydown', onKey);
-            requestAnimationFrame(function () { mask.classList.add('show'); });
+            requestAnimationFrame(function () {
+                mask.classList.add('show');
+                if (actions.firstChild) actions.firstChild.focus();
+            });
         });
     }
 
@@ -134,7 +143,10 @@
         mask.querySelector('.zk-panel-tip').textContent = opts.tip || '';
 
         function onKey(e) { if (e.key === 'Escape') close(); }
+        var panelClosed = false;
         function close() {
+            if (panelClosed) return;
+            panelClosed = true;
             document.removeEventListener('keydown', onKey);
             mask.classList.remove('show');
             setTimeout(function () { if (mask.parentNode) mask.parentNode.removeChild(mask); }, 220);

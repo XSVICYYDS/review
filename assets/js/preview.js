@@ -133,7 +133,9 @@
         });
     }
     function fetchWithProgress(href, token, onProgress) {
-        var opts = { cache: 'no-store' };
+        // no-cache：每次向服务器校验（命中 304 时复用本地缓存），避免重复预览大文件时
+        // 每次都完整重新下载（原先 no-store 会绕过所有缓存）。
+        var opts = { cache: 'no-cache' };
         if (typeof AbortController !== 'undefined') {
             st.abort = new AbortController();
             opts.signal = st.abort.signal;
@@ -281,15 +283,17 @@
         }
 
         if (kind === 'image') {
-            body.innerHTML = '<div class="pv-image"><img class="pv-img" alt="' + esc(it.name || '') + '"></div>' +
+            body.innerHTML = '<div class="pv-image"><span class="pv-spinner pv-img-spinner" aria-hidden="true"></span><img class="pv-img" alt="' + esc(it.name || '') + '"></div>' +
                 '<div class="pv-zoombar">' +
                     '<button type="button" class="pv-btn icon" data-zoom="out" title="缩小" aria-label="缩小">' + icon('zoom-out') + '</button>' +
                     '<button type="button" class="pv-btn" data-zoom="fit" title="适应窗口">适应窗口</button>' +
                     '<button type="button" class="pv-btn icon" data-zoom="in" title="放大" aria-label="放大">' + icon('zoom-in') + '</button>' +
                 '</div>';
             var img = body.querySelector('.pv-img');
+            var imgSpinner = body.querySelector('.pv-img-spinner');
             img.addEventListener('load', function () {
                 if (token !== st.token) return;
+                if (imgSpinner && imgSpinner.parentNode) imgSpinner.parentNode.removeChild(imgSpinner);
                 body.classList.remove('pv-body-loading');
             });
             img.addEventListener('error', function () {
@@ -412,6 +416,11 @@
 
     /* ---------- PPTX 精简解析 ---------- */
     function byLocalName(root, name) {
+        // 优先用命名空间无关查询（浏览器原生 C 实现），比逐个遍历 getElementsByTagName('*') 快得多；
+        // PPTX 解析时会对每个形状反复查找子节点，旧实现大文件下呈 O(n²)。
+        if (root.getElementsByTagNameNS) {
+            return Array.prototype.slice.call(root.getElementsByTagNameNS('*', name));
+        }
         var all = root.getElementsByTagName('*');
         var out = [];
         for (var i = 0; i < all.length; i++) {
@@ -462,8 +471,10 @@
     function parseSlide(zip, n) {
         var slidePath = 'ppt/slides/slide' + n + '.xml';
         var relsPath = 'ppt/slides/_rels/slide' + n + '.xml.rels';
+        var slideFile = zip.file(slidePath);
+        if (!slideFile) return Promise.resolve({ n: n, blocks: [] });
         var relsPromise = zip.file(relsPath) ? zip.file(relsPath).async('string').then(parseRels) : Promise.resolve({});
-        return Promise.all([zip.file(slidePath).async('string'), relsPromise]).then(function (res) {
+        return Promise.all([slideFile.async('string'), relsPromise]).then(function (res) {
             var sdoc = new DOMParser().parseFromString(res[0], 'application/xml');
             var rels = res[1];
             var all = sdoc.getElementsByTagName('*');
@@ -644,12 +655,32 @@
 
         renderKind(it, kind, href, token);
     }
+    function trapFocus(e) {
+        var mask = st.mask;
+        if (!mask) return;
+        var nodes = mask.querySelectorAll('a[href], button:not([disabled]), iframe, audio[controls], [tabindex]:not([tabindex="-1"])');
+        var list = [];
+        for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            if (el.hidden || !el.getClientRects().length) continue; // 跳过隐藏元素（如非图片格式的缩放条）
+            list.push(el);
+        }
+        if (!list.length) return;
+        var first = list[0], last = list[list.length - 1];
+        var active = doc.activeElement;
+        if (e.shiftKey) {
+            if (active === first || !mask.contains(active)) { e.preventDefault(); last.focus(); }
+        } else if (active === last || !mask.contains(active)) {
+            e.preventDefault(); first.focus();
+        }
+    }
     function onKeyDown(e) {
         if (e.key === 'Escape') {
             e.preventDefault();
             close();
             return;
         }
+        if (e.key === 'Tab') { trapFocus(e); return; }
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
         var t = e.target;
         var tag = t && t.tagName ? String(t.tagName).toUpperCase() : '';
