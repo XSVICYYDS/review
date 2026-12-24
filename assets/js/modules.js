@@ -15,9 +15,11 @@
 
     /* ---------- 1. 侧边栏与视图切换 ---------- */
     var currentView = 'preview';
+    var toolHooks = {}; // 扩展工具视图的显示 / 隐藏钩子：{ id: { show, hide } }
     var sidebar = $('sidebar');
     var fab = $('sidebarFab');
 
+    function isMobile() { return window.innerWidth < 768; }
     function setCollapsed(collapsed) {
         document.body.classList.toggle('sidebar-collapsed', !!collapsed);
         var toggle = $('sidebarToggle');
@@ -26,16 +28,57 @@
             toggle.title = collapsed ? '展开侧边栏' : '收起侧边栏';
         }
         if (fab) fab.hidden = !collapsed;
+        // 移动端：侧栏作为抽屉展开时显示遮罩，阻止误触底层内容
+        var mask = $('sidebarMask');
+        if (mask) {
+            var drawerOpen = isMobile() && !collapsed;
+            mask.hidden = !drawerOpen;
+            document.body.classList.toggle('drawer-open', drawerOpen);
+        }
     }
-    setCollapsed(false); // 默认展开
+    setCollapsed(isMobile()); // 桌面默认展开，手机默认收起为悬浮球 / 底部 Tab
 
     $('sidebarToggle').addEventListener('click', function () {
         setCollapsed(!document.body.classList.contains('sidebar-collapsed'));
     });
     if (fab) fab.addEventListener('click', function () { setCollapsed(false); });
+    var sidebarMaskEl = $('sidebarMask');
+    if (sidebarMaskEl) sidebarMaskEl.addEventListener('click', function () { setCollapsed(true); });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && isMobile() && !document.body.classList.contains('sidebar-collapsed')) setCollapsed(true);
+    });
+
+    // 学习内容区（搜索区 / 知识点列表 / 图例 / 批注栏）的唯一显隐出口。
+    // switchView 与 app.js 的 qbToggleMode 都调用这里，避免两处各自写 inline style 互相覆盖。
+    function syncContentView(showContent) {
+        showContent = !!showContent;
+        var searchSection = document.querySelector('.search-section');
+        var contentArea = $('contentArea');
+        var legendBar = document.querySelector('.legend-bar');
+        if (searchSection) searchSection.style.display = showContent ? '' : 'none';
+        if (contentArea) contentArea.style.display = showContent ? '' : 'none';
+        if (legendBar) legendBar.style.display = showContent ? '' : 'none';
+        // 批注工具栏仅在内容视图显示；其他视图收起为悬浮球，避免横穿页面底部。
+        var annBar = $('annotationToolbar'), annFab = $('annotationFab');
+        if (!showContent && annBar && !annBar.hidden) {
+            annBar.hidden = true;
+            annBar.dataset.autoHiddenByView = '1'; // 标记为本模块自动收起
+            if (annFab) annFab.hidden = false;
+        } else if (showContent && annBar && annBar.hidden && annBar.dataset.autoHiddenByView === '1') {
+            // 仅恢复本模块自动收起的工具栏，尊重用户手动收起的选择
+            annBar.hidden = false;
+            delete annBar.dataset.autoHiddenByView;
+            if (annFab) annFab.hidden = true;
+        }
+    }
+    global.zkSyncContentView = syncContentView;
 
     function switchView(view) {
         if (!view) return;
+        var prevView = currentView;
+        if (prevView !== view && toolHooks[prevView] && typeof toolHooks[prevView].hide === 'function') {
+            try { toolHooks[prevView].hide(); } catch (e) { /* 工具隐藏钩子异常不应阻断视图切换 */ }
+        }
         currentView = view;
         document.querySelectorAll('.mod-view').forEach(function (el) {
             el.classList.remove('active');
@@ -43,6 +86,8 @@
         // 刷题视图直接激活原 quizPanel（保留原逻辑与 DOM，不复制不迁移）
         var quizPanel = $('quizPanel');
         if (quizPanel) quizPanel.classList.toggle('active', view === 'quiz');
+        document.body.classList.toggle('quiz-active', view === 'quiz');
+        document.body.setAttribute('data-view', view);
         document.querySelectorAll('.mod-view').forEach(function (el) {
             if (el.id !== 'quizPanel' && el.getAttribute('data-view') === view) el.classList.add('active');
         });
@@ -60,6 +105,15 @@
         });
         document.querySelectorAll('.quick-action').forEach(function (b) {
             b.classList.toggle('active', b.getAttribute('data-quick') === view);
+        });
+        // 底部 Tab（移动端）高亮同步：工具类视图归到「功能」
+        var tabKey = ({ preview: 'preview', review: 'preview', test: 'preview', quiz: 'quiz', material: 'material',
+            calculator: 'calculator', whiteboard: 'calculator', notes: 'calculator', geoboard: 'calculator',
+            mine: 'mine', score: 'mine' })[view] || '';
+        document.querySelectorAll('.btab').forEach(function (b) {
+            var on = b.getAttribute('data-tab-view') === tabKey;
+            b.classList.toggle('active', on);
+            if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
         });
         // 学科筛选条：仅学习四个子菜单显示，恢复各自记忆状态
         var bar = $('subjectFilterBar');
@@ -92,27 +146,11 @@
             if (navBtn) navBtn.classList.remove('active');
             if (navLabel) navLabel.textContent = '刷题';
         }
-        // 内容区（复习知识列表）只在 review / preview 视图显示
-        var searchSection = document.querySelector('.search-section');
-        var contentArea = $('contentArea');
-        var legendBar = document.querySelector('.legend-bar');
-        var showContent = (view === 'review');
+        // 内容区（知识点列表 / 搜索 / 图例 / 批注）在「预习」与「复习」两个学习视图都显示：
+        // 预习与复习共用同一份知识库，只是排序与侧重不同，搜索与批注不应只在复习页可用。
+        var showContent = (view === 'review' || view === 'preview');
         if (showContent && typeof global.zkEnsureContent === 'function') global.zkEnsureContent();
-        // 批注工具栏仅在原复习内容视图显示；其他视图收起为悬浮球，避免横穿页面底部。
-        var annBar = $('annotationToolbar'), annFab = $('annotationFab');
-        if (!showContent && annBar && !annBar.hidden) {
-            annBar.hidden = true;
-            annBar.dataset.autoHiddenByView = '1'; // 标记为本模块自动收起
-            if (annFab) annFab.hidden = false;
-        } else if (showContent && annBar && annBar.hidden && annBar.dataset.autoHiddenByView === '1') {
-            // 仅恢复本模块自动收起的工具栏，尊重用户手动收起的选择
-            annBar.hidden = false;
-            delete annBar.dataset.autoHiddenByView;
-            if (annFab) annFab.hidden = true;
-        }
-        if (searchSection) searchSection.style.display = showContent ? '' : 'none';
-        if (contentArea) contentArea.style.display = showContent ? '' : 'none';
-        if (legendBar) legendBar.style.display = showContent ? '' : 'none';
+        syncContentView(showContent);
 
         // 刷题 / 测试依赖延迟加载的题库：触发加载，就绪后按当前视图重建列表与配置
         if (view === 'quiz' || view === 'test') {
@@ -125,11 +163,17 @@
             }
         }
         if (view === 'material') renderDownloads();
+        if (view === 'quiz') updateQuizSummary();
         if (view === 'mine') renderMine();
         if (view === 'score') renderScore();
         if (view === 'preview' || view === 'review') renderKnowledgeList(view);
         if (view === 'calculator') initCalculator();
         if (view === 'notes') initNotes();
+        // 切换视图回到页面顶部：避免从刷题页滚动位置切到工具视图时顶部栏被卷出视口
+        if (prevView !== view) window.scrollTo(0, 0);
+        if (toolHooks[view] && typeof toolHooks[view].show === 'function') {
+            try { toolHooks[view].show(); } catch (e) { toast('工具初始化失败：' + (e && e.message ? e.message : e), 'error'); }
+        }
         // 移动端点击二级菜单后自动收起侧边栏
         if (window.innerWidth < 768) setCollapsed(true);
     }
@@ -142,6 +186,34 @@
             if (target) switchView(target);
         });
     });
+
+    // 移动端底部 Tab 栏
+    document.querySelectorAll('.btab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var target = btn.getAttribute('data-tab-view');
+            if (target) switchView(target);
+        });
+    });
+
+    // 移动端刷题摘要：镜像学习统计，并把「统计与设置」做成展开开关
+    function updateQuizSummary() {
+        var map = [['statToday', 'qmsToday'], ['statAccuracy', 'qmsAcc'], ['statWrong', 'qmsWrong']];
+        map.forEach(function (pair) {
+            var src = $(pair[0]), dst = $(pair[1]);
+            if (src && dst) dst.textContent = src.textContent;
+        });
+    }
+    global.zkUpdateQuizSummary = updateQuizSummary;
+    var dashToggle = $('quizDashToggle');
+    if (dashToggle) {
+        dashToggle.addEventListener('click', function () {
+            var panel = $('quizPanel');
+            if (!panel) return;
+            var open = panel.classList.toggle('dash-open');
+            dashToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            dashToggle.textContent = open ? '收起设置' : '统计与设置';
+        });
+    }
 
     document.querySelectorAll('.side-primary').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -1579,9 +1651,10 @@
 
     /* ---------- 11. 功能插槽（标准化扩展点） ---------- */
     global.zkRegisterTool = function (tool) {
-        // tool: { id, label, icon, view }
+        // tool: { id, label, icon, desc, html, init, onShow, onHide, viewClass }
         var host = $('toolSlotHost');
         if (!host || !tool || !tool.id) return false;
+        if ($('view-' + tool.id)) return true; // 幂等：重复注册直接忽略
         var btn = document.createElement('button');
         btn.className = 'side-sub';
         btn.setAttribute('type', 'button');
@@ -1590,11 +1663,15 @@
         btn.addEventListener('click', function () { switchView(tool.id); });
         host.appendChild(btn);
         var view = document.createElement('section');
-        view.className = 'mod-view';
+        view.className = 'mod-view' + (tool.viewClass ? ' ' + tool.viewClass : '');
         view.id = 'view-' + tool.id;
         view.setAttribute('data-view', tool.id);
-        view.innerHTML = '<div class="mod-head"><h2>' + escapeHtml(tool.label || tool.id) + '</h2><p>由扩展插槽注入的工具</p></div>' + (tool.html || '');
+        view.innerHTML = (tool.head === false ? '' : '<div class="mod-head"><h2>' + escapeHtml(tool.label || tool.id) + '</h2><p>' + escapeHtml(tool.desc || '由扩展插槽注入的工具') + '</p></div>') + (tool.html || '');
         $('viewShell').appendChild(view);
+        toolHooks[tool.id] = {
+            show: typeof tool.onShow === 'function' ? tool.onShow : (typeof tool.init === 'function' ? tool.init : null),
+            hide: typeof tool.onHide === 'function' ? tool.onHide : null
+        };
         if (typeof tool.init === 'function') tool.init();
         return true;
     };

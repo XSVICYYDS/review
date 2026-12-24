@@ -1,0 +1,319 @@
+/* ============================================================
+ * responsive.css — 全站双端自适应规范（桌面重效率，手机重内容可达）
+ * 断点收敛为 4 档：≤480 小屏手机 / 481–767 大屏手机 / 768–1199 平板 / ≥1200 桌面
+ * 加载顺序：最后加载，用于覆盖前序样式中的碎片断点与重复固定层
+ * ============================================================ */
+
+:root {
+    --nav-h: 64px;
+    --tap-min: 44px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --tabbar-h: 58px;
+}
+
+html {
+    scrollbar-gutter: stable;
+    -webkit-text-size-adjust: 100%;
+}
+body {
+    min-height: 100dvh;
+    overflow-x: clip;
+}
+img, svg, canvas, video { max-width: 100%; }
+button, select, input, .chip, .subject-chip { touch-action: manipulation; }
+
+/* 站点标题改为 h1，保持原视觉不变 */
+h1.logo {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 首屏防跳动：为动态内容容器预留高度，消除 BODY / FOOTER 整页位移（CLS） */
+.main-content { min-height: 0; }
+body[data-view="preview"] .main-content,
+body[data-view="review"] .main-content { min-height: 72vh; }
+/* 工具类视图不占用主内容区，避免视图下方出现大段空白 */
+body[data-view="calculator"] .main-content,
+body[data-view="whiteboard"] .main-content,
+body[data-view="notes"] .main-content,
+body[data-view="material"] .main-content,
+body[data-view="mine"] .main-content,
+body[data-view="score"] .main-content,
+body[data-view="geoboard"] .main-content,
+body[data-view="test"] .main-content { display: none; }
+#contentArea { min-height: 60vh; }
+#view-preview.active, #view-review.active, #view-material.active { min-height: 60vh; }
+#previewList, #reviewList, #downloadList { min-height: 240px; }
+
+/* 统一键盘焦点环（覆盖鼠标点击，仅键盘导航时显示） */
+:focus { outline: none; }
+:focus-visible {
+    outline: 2px solid var(--primary, #4f46e5);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+[role="button"]:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--primary, #4f46e5);
+    outline-offset: 2px;
+}
+.sidebar :focus-visible { outline-color: #a5b4fc; }
+
+/* 可交互控件最小触控高度（仅移动端生效，桌面保持紧凑） */
+@media (max-width: 767px) {
+    button, select, .side-sub, .side-primary, .quick-action, .btab { min-height: var(--tap-min); }
+    input[type="text"], input[type="search"], input[type="number"], select { min-height: var(--tap-min); }
+    .mod-btn, .quiz-btn, .test-mode, .download-tab, .chip, .subject-chip { min-height: 40px; }
+}
+
+/* ===== 底部 Tab 栏（默认隐藏，≤767 显示） ===== */
+.bottom-tabbar { display: none; }
+
+@media (max-width: 767px) {
+    :root { --nav-h: 52px; }
+
+    .bottom-tabbar {
+        display: flex;
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        z-index: 1150;
+        height: calc(var(--tabbar-h) + var(--safe-b));
+        padding-bottom: var(--safe-b);
+        background: rgba(255, 255, 255, .96);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-top: 1px solid var(--border, #e2e8f0);
+        box-shadow: 0 -4px 18px rgba(15, 23, 42, .06);
+    }
+    .btab {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        color: var(--text-light, #64748b);
+        font-size: .68rem;
+        font-weight: 600;
+        line-height: 1.2;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .btab .ui-icon { width: 22px; height: 22px; }
+    .btab.active { color: var(--primary, #4f46e5); }
+    .btab.active .ui-icon { transform: translateY(-1px); }
+
+    /* 页面底部为 Tab 栏、批注工具栏与安全区留白 */
+    .view-shell { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 76px); }
+    .footer { padding-bottom: calc(24px + var(--tabbar-h) + var(--safe-b)); }
+    .back-to-top { bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px); }
+    .sidebar-fab { bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px); }
+    .annotation-fab { bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px); }
+
+    /* 顶部导航去重：隐藏与底部 Tab 重复的快捷栏与右上角白板入口 */
+    .navbar { height: var(--nav-h); padding: 0 12px; gap: 8px; }
+    .navbar .nav-tabs { display: none; }
+    .navbar .quiz-nav-btn.wb-entry { display: none; }
+    .navbar .logo { font-size: 1rem; }
+    .navbar .quiz-nav-btn { margin-left: auto; padding: 6px 10px; font-size: .78rem; }
+    .search-section { top: var(--nav-h); padding: 8px 12px; gap: 8px; }
+    .search-box { min-width: 0; flex: 1 1 100%; }
+    .main-content { margin-top: 0; padding: 12px 12px 20px; }
+    .subject-filter-bar { top: var(--nav-h); }
+    .mod-view { padding-top: calc(var(--nav-h) + 12px); }
+    .subject-filter-bar.active ~ .mod-view { padding-top: 12px; }
+    /* 刷题视图：搜索区隐藏，主内容区不再为它留出 132px 顶部空白（顶部导航为 sticky 已在文档流内，只需 10px 内边距） */
+    body.quiz-active .main-content { margin-top: 0; padding-top: 10px; }
+    .subject-filter-bar.active ~ .main-content { margin-top: 0; }
+
+    /* 侧栏抽屉遮罩 */
+    .sidebar-mask {
+        position: fixed; inset: 0; z-index: 8990;
+        background: rgba(15, 23, 42, .45);
+        backdrop-filter: blur(2px);
+    }
+    .sidebar-mask[hidden] { display: none; }
+    body.drawer-open { overflow: hidden; }
+
+    /* 移动端刷题：题目优先，仪表盘折叠为一行摘要 */
+    .quiz-panel.active { display: flex; flex-direction: column; gap: 10px; }
+    .quiz-panel .quiz-intro,
+    .quiz-panel .quiz-daily-goal,
+    .quiz-panel .study-stats,
+    .quiz-panel .study-tools { display: none; }
+    .quiz-panel.dash-open .quiz-intro { display: flex; }
+    .quiz-panel.dash-open .quiz-daily-goal { display: flex; }
+    .quiz-panel.dash-open .study-stats { display: grid; }
+    .quiz-panel.dash-open .study-tools { display: flex; }
+    .quiz-panel .quiz-mobile-summary { display: flex; }
+    .quiz-statusbar { order: 1; margin: 0 2px; }
+    #quizQuestionArea { order: 2; min-height: 46vh; }
+    .quiz-controls { order: 3; position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-b)); z-index: 20;
+        background: rgba(248, 250, 252, .94); backdrop-filter: blur(10px);
+        display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+        padding: 8px 0 calc(6px + var(--safe-b)); margin: 0; border-top: 1px solid var(--border, #e2e8f0); }
+    .quiz-controls .quiz-btn { width: 100%; min-height: 42px; padding: 8px 10px; }
+    #quizPrevBtn { order: 1; }
+    #quizNextBtn { order: 2; }
+    #quizAnswerBtn { order: 3; }
+    #quizMarkBtn { order: 4; }
+    /* 刷题视图：底部 Tab 栏已承担导航，隐藏侧栏悬浮球；批注球上移到控制区之上避免遮挡按钮 */
+    body.quiz-active .sidebar-fab { display: none; }
+    body.quiz-active .annotation-fab { bottom: calc(var(--tabbar-h) + var(--safe-b) + 118px); }
+    .quiz-hint { order: 4; display: none; }
+    .quiz-toolbar { order: 5; }
+    .quiz-mobile-summary { order: 6; }
+    .quiz-panel.dash-open .quiz-intro { order: 7; }
+    .quiz-panel.dash-open .quiz-daily-goal { order: 8; }
+    .quiz-panel.dash-open .study-stats { order: 9; }
+    .quiz-panel.dash-open .study-tools { order: 10; }
+    .quiz-toolbar { position: sticky; top: var(--nav-h); z-index: 30;
+        background: rgba(248, 250, 252, .96); backdrop-filter: blur(10px); padding: 8px 0; }
+    .quiz-mode-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .quiz-mode-tabs::-webkit-scrollbar { display: none; }
+    .quiz-mode { flex: 0 0 auto; }
+    .quiz-filters { gap: 6px; }
+    .quiz-select, .quiz-search { flex: 1 1 calc(50% - 6px); min-width: 0; }
+    .qno-jump-bar { flex-wrap: wrap; gap: 6px; }
+    .study-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .quiz-intro { flex-wrap: wrap; }
+
+    /* 测试面板：配置折叠为紧凑布局，开始按钮保持可达 */
+    .test-config { flex-wrap: wrap; gap: 8px; }
+    .paper-config { flex-direction: column; align-items: stretch; }
+    .paper-config label { display: flex; justify-content: space-between; gap: 8px; }
+
+    /* 资料预览弹层全屏（与 preview.css 的移动端规则协同） */
+    .download-item .dl-actions { gap: 6px; }
+
+    /* 批注工具栏移动端：单行横向滚动，不换行堆叠遮挡正文 */
+    .annotation-toolbar {
+        max-width: calc(100vw - 16px);
+        bottom: calc(var(--tabbar-h) + var(--safe-b) + 10px);
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        scrollbar-width: none;
+        padding: 6px 8px;
+        gap: 4px;
+    }
+    .annotation-toolbar::-webkit-scrollbar { display: none; }
+    .annotation-toolbar-label, .annotation-hint { display: none; }
+    .annotation-tool { flex: 0 0 auto; padding: 6px 8px; font-size: .74rem; }
+
+    /* 快捷筛选 chips 单行横滑 */
+    .subject-chips, .filter-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .subject-chips::-webkit-scrollbar, .filter-chips::-webkit-scrollbar { display: none; }
+    .subject-chip, .chip { flex: 0 0 auto; }
+    .subject-filter-bar { flex-wrap: nowrap; overflow: hidden; }
+    .subject-filter-label { flex: 0 0 auto; }
+    .subject-filter-count { flex: 0 0 auto; }
+}
+
+/* 移动端刷题摘要默认隐藏（仅移动端媒体查询内显示） */
+.quiz-mobile-summary { display: none; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; border: 1px solid var(--border, #e2e8f0); border-radius: 10px;
+    background: var(--surface, #fff); font-size: .78rem; color: var(--text-light, #64748b); }
+.quiz-mobile-summary b { color: var(--primary, #4f46e5); }
+.qms-toggle { border: 1px solid var(--border, #e2e8f0); background: var(--primary-bg, #eef2ff);
+    color: var(--primary-dark, #4338ca); border-radius: 8px; padding: 6px 10px; font-size: .76rem; font-weight: 600; cursor: pointer; }
+
+/* ===== 平板 / 小笔记本：768–1199 ===== */
+@media (max-width: 1199px) and (min-width: 768px) {
+    .navbar { padding: 0 16px; }
+    .main-content { padding: 20px; }
+    .mod-view { padding-left: 24px; padding-right: 24px; }
+    .notes-app { grid-template-columns: 240px 1fr; }
+}
+
+/* ===== 桌面 ≥1200：主导航去重，右上角不再重复「白板」入口 ===== */
+@media (min-width: 1200px) {
+    .navbar .quiz-nav-btn.wb-entry { display: none; }
+}
+
+/* ===== 小屏手机 ≤480：进一步压缩间距 ===== */
+@media (max-width: 480px) {
+    .navbar .logo .icon-text { font-size: .95rem; }
+    .mod-head h2 { font-size: 1.15rem; }
+    .study-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .quiz-controls { gap: 6px; }
+    .quiz-btn { flex: 1 1 calc(50% - 6px); }
+    .quiz-btn.primary { flex-basis: 100%; }
+    .btab { font-size: .64rem; }
+}
+
+/* ===== 深色模式：基于现有主题变量覆盖，夜间刷题更护眼 ===== */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --border: #334155;
+        --text: #e2e8f0;
+        --text-light: #a3b0c2;
+        --text-lighter: #7c8aa0;
+        --primary-bg: rgba(99, 102, 241, .16);
+        --shadow: 0 1px 3px rgba(0, 0, 0, .4), 0 1px 2px rgba(0, 0, 0, .3);
+        --shadow-md: 0 4px 12px rgba(0, 0, 0, .45);
+        --shadow-lg: 0 10px 30px rgba(0, 0, 0, .5);
+        --side-bg: #0b1220;
+        --side-bg-hover: #1e293b;
+        --side-text: #dbe3ef;
+    }
+    body { background: var(--bg); color: var(--text); }
+    .navbar, .search-section { background: rgba(15, 23, 42, .9); border-color: var(--border); }
+    .content-item, .mod-card, .mod-view, .stat-card, .study-tool-btn, .quiz-panel, .quiz-question,
+    .quiz-intro, .quiz-daily-goal, .download-item, .download-toolbar, .subject-filter-bar,
+    .mine-stats, .mine-entries, .notes-app, .calc, .test-panel, .radar-card, .reco-card,
+    .lightbox-caption, .modal-card, .panel-card {
+        background: var(--surface) !important;
+        color: var(--text);
+        border-color: var(--border) !important;
+    }
+    .mod-head h2, .content-item h2, .mod-card h3, .quiz-question, .item-title { color: #e5e9f2; }
+    .item-body, .mod-card p, .download-item .dl-name { color: var(--text); }
+    .quiz-btn.ghost, .mod-btn, .study-tool-btn, .download-tab, .test-mode {
+        background: #243247 !important; color: var(--text) !important; border-color: #3b4b63 !important;
+    }
+    .quiz-btn.ghost:hover, .mod-btn:hover { background: #2d3d55 !important; }
+    .quiz-controls { background: rgba(15, 23, 42, .92) !important; border-color: var(--border) !important; }
+    .quiz-toolbar { background: rgba(15, 23, 42, .94) !important; }
+    .bottom-tabbar { background: rgba(15, 23, 42, .96); border-color: var(--border); }
+    .quiz-mobile-summary { background: var(--surface); border-color: var(--border); }
+    input, select, textarea { background: #0f172a; color: var(--text); border-color: #3b4b63; }
+    .mod-card p, .mod-head p, .quiz-intro-text p, .stat-label, .footer { color: var(--text-light); }
+    .mod-view .mod-empty { background: var(--surface); color: var(--text-light); }
+    .search-box input { background: #0f172a; color: var(--text); }
+    .pv-mask { background: rgba(2, 6, 23, .78); }
+    .pv-shell { background: #111c2e; color: var(--text); }
+    .pv-head, .pv-foot { background: #16233a; border-color: var(--border); }
+}
+
+/* ===== 尊重减少动效偏好 ===== */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* 几何画板为应用式全屏视图：锁定页面滚动，避免顶部工具条被卷出视口 */
+body[data-view="geoboard"] { overflow: hidden; }
+body[data-view="geoboard"] .footer { display: none; }
+/* 画板自带完整工具栏，隐藏站点悬浮球与批注栏，避免遮挡时间轴与底部工具条 */
+body[data-view="geoboard"] .annotation-fab,
+body[data-view="geoboard"] .sidebar-fab,
+body[data-view="geoboard"] .annotation-toolbar { display: none !important; }
+/* 平板竖屏 768–1023：画板视图临时收起站点侧栏，把宽度让给画布（其余视图仍保留侧栏） */
+@media (max-width: 1023px) and (min-width: 768px) {
+    body[data-view="geoboard"] { --side-w: 0px; --side-w-collapsed: 0px; }
+    body[data-view="geoboard"] .sidebar { transform: translateX(-100%); }
+}

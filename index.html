@@ -5,6 +5,18 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>中考复习 · 初中化学 · 初中物理 · 初中生物</title>
+<meta name="description" content="中考科学复习站：覆盖初中化学、物理、生物 169 个知识点、2061 道真题与 407 份复习资料，支持智能组卷、错题重做、在线预览与能力分析。">
+<meta name="keywords" content="中考复习,初中化学,初中物理,初中生物,知识点,题库,智能组卷,错题本">
+<meta property="og:type" content="website">
+<meta property="og:title" content="中考复习 · 知识点 / 题库 / 资料一体">
+<meta property="og:description" content="169 个知识点 · 2061 道真题 · 407 份资料，支持在线预览、智能组卷与错题重做。">
+<meta property="og:url" content="https://xsvicyyds.github.io/review/">
+<meta property="og:image" content="https://xsvicyyds.github.io/review/assets/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="中考复习 · 知识点 / 题库 / 资料一体">
+<meta name="twitter:description" content="169 个知识点 · 2061 道真题 · 407 份资料，随时刷题与复习。">
+<meta name="twitter:image" content="https://xsvicyyds.github.io/review/assets/icons/icon-512.png">
+<link rel="canonical" href="https://xsvicyyds.github.io/review/">
 <!-- 站点图标：紫色圆角「中」字（assets/icons，由 tools/make_icons.py 生成） -->
 <link rel="icon" href="assets/icons/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png">
@@ -19,6 +31,8 @@
 <link rel="stylesheet" href="assets/css/modules.css">
 <link rel="stylesheet" href="assets/css/preview.css">
 <link rel="stylesheet" href="assets/css/beauty.css">
+<!-- 全站双端自适应规范：断点收敛（≤480 / ≤767 / ≤1199 / ≥1200）、底部 Tab、深色模式与无障碍基线 -->
+<link rel="stylesheet" href="assets/css/responsive.css">
 </head>
 <body>
 
@@ -74,10 +88,10 @@
 
 <!-- 顶部导航栏（保留原有功能；视觉上作为内容区工具条） -->
 <nav class="navbar">
-    <div class="logo">
+    <h1 class="logo">
         <span class="icon"><svg class="ui-icon" aria-hidden="true"><use href="#i-book"></use></svg></span>
         <span class="icon-text">中考复习</span>
-    </div>
+    </h1>
     <div class="nav-tabs" id="quickActions" role="toolbar" aria-label="常用组件快捷方式">
         <button class="nav-tab quick-action" data-quick="quiz" type="button" title="刷题"><svg class="ui-icon" aria-hidden="true"><use href="#i-edit"></use></svg><span>刷题</span></button>
         <button class="nav-tab quick-action" data-quick="whiteboard" type="button" title="在线白板"><svg class="ui-icon" aria-hidden="true"><use href="#i-palette"></use></svg><span>白板</span></button>
@@ -282,6 +296,12 @@
         <div class="qsearch-results" id="qsearchResults"></div>
     </div>
 
+    <!-- 移动端刷题摘要：小屏默认只保留一行数据，点击「统计与设置」再展开完整仪表盘 -->
+    <div class="quiz-mobile-summary" id="quizMobileSummary">
+        <div class="qms-info">今日 <b id="qmsToday">0</b> 题 · 正确率 <b id="qmsAcc">—</b> · 错题 <b id="qmsWrong">0</b></div>
+        <button class="qms-toggle" id="quizDashToggle" type="button" aria-expanded="false" aria-controls="quizPanel">统计与设置</button>
+    </div>
+
     <div class="quiz-daily-goal" id="quizDailyGoal">
         <div class="goal-left">
             <span class="goal-icon"><svg class="ui-icon" aria-hidden="true"><use href="#i-target"></use></svg></span>
@@ -453,6 +473,17 @@
 
 
 
+<!-- 移动端底部 Tab 栏（≤767px 显示；桌面端由 CSS 隐藏） -->
+<nav class="bottom-tabbar" id="bottomTabbar" aria-label="底部导航">
+    <button type="button" class="btab active" data-tab-view="preview" aria-current="page"><svg class="ui-icon" aria-hidden="true"><use href="#i-book"></use></svg><span>学习</span></button>
+    <button type="button" class="btab" data-tab-view="quiz"><svg class="ui-icon" aria-hidden="true"><use href="#i-edit"></use></svg><span>刷题</span></button>
+    <button type="button" class="btab" data-tab-view="material"><svg class="ui-icon" aria-hidden="true"><use href="#i-download"></use></svg><span>资料</span></button>
+    <button type="button" class="btab" data-tab-view="calculator"><svg class="ui-icon" aria-hidden="true"><use href="#i-grid"></use></svg><span>功能</span></button>
+    <button type="button" class="btab" data-tab-view="mine"><svg class="ui-icon" aria-hidden="true"><use href="#i-star"></use></svg><span>我的</span></button>
+</nav>
+<!-- 移动端侧栏抽屉遮罩 -->
+<div class="sidebar-mask" id="sidebarMask" hidden></div>
+
 <script defer src="assets/js/icons.js"></script>
 <script defer src="assets/js/ui-feedback.js"></script>
 <script defer src="assets/js/config.js"></script>
@@ -460,5 +491,14 @@
 <script defer src="assets/js/preview.js"></script>
 <script defer src="assets/js/app.js"></script>
 <script defer src="assets/js/modules.js"></script>
+<script defer src="assets/js/geoboard-register.js"></script>
+<script>
+// 轻量 Service Worker：仅在生产环境（https 或 localhost）注册，离线可打开首页与已访问过的资源
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () { /* 注册失败不影响正常使用 */ });
+    });
+}
+</script>
 </body>
 </html>

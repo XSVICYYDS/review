@@ -203,7 +203,7 @@ body.wb-body {
 }
 
 /* ===== 移动端适配（手机 / 小屏） ===== */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     :root {
         --wb-safe-bottom: env(safe-area-inset-bottom, 0px);
     }

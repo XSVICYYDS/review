@@ -124,6 +124,9 @@ body.sidebar-collapsed .view-shell { margin-left: var(--side-w-collapsed); }
 /* 原有顶部导航在内容区内固定，保留全部功能 */
 .navbar { left: var(--side-w) !important; transition: left var(--side-anim) !important; }
 body.sidebar-collapsed .navbar { left: var(--side-w-collapsed) !important; }
+/* 搜索区同为 fixed 浮层，需与侧栏保持同一左边界，避免搜索框左端被侧栏遮挡 */
+.search-section { left: var(--side-w) !important; transition: left var(--side-anim) !important; }
+body.sidebar-collapsed .search-section { left: var(--side-w-collapsed) !important; }
 
 .mod-view { display: none; padding: 78px clamp(16px, 3vw, 40px) 24px; }
 /* 学科筛选条激活时，其已占据 navbar 下方空间，视图不再重复留白 */

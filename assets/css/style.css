@@ -518,7 +518,7 @@ body {
 .lab-trouble-a { flex: 1; }
 .lab-trouble-a::before { content: '👉 '; }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .lab-analysis, .lab-notes { grid-template-columns: 1fr; }
     .lab-filter-btn { font-size: .74rem; padding: 0 9px; }
     .lab-trouble-item { flex-direction: column; gap: 2px; }
@@ -927,7 +927,7 @@ a.quiz-nav-btn.wb-entry {
     .quiz-loading .spinner { animation-duration: 2.4s; }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .quiz-nav-btn { padding: 5px 10px; font-size: .78rem; margin-left: 4px; }
     .quiz-intro { padding: 12px 14px; gap: 10px; }
     .quiz-intro-icon { width: 44px; height: 44px; font-size: 1.6rem; }
@@ -989,7 +989,7 @@ a.quiz-nav-btn.wb-entry {
 }
 .goal-save:hover { background: #d97706; }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .quiz-daily-goal { gap: 12px; padding: 12px 14px; }
     .goal-left { min-width: auto; }
     .goal-icon { width: 40px; height: 40px; font-size: 1.4rem; }
@@ -1041,7 +1041,7 @@ a.quiz-nav-btn.wb-entry {
 }
 .sketch-hint-text { font-size: .72rem; color: var(--text-lighter); text-align: center; margin-top: 6px; }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .sketchpad { margin: 0 14px 14px; }
     .sketch-canvas { height: 200px; }
     .sketch-tools { width: 100%; margin-left: 0; }
@@ -1349,7 +1349,7 @@ a.quiz-nav-btn.wb-entry {
 }
 
 /* ===== 响应式 ===== */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .navbar { padding: 0 12px; gap: 8px; }
     .navbar .logo span:not(.icon-text) { display: none; }
     .navbar .nav-tabs { gap: 2px; }
@@ -1632,7 +1632,7 @@ body.annotation-active #annotationLayer[data-tool="highlight"] { cursor: crossha
 }
 
 /* ===== 移动端适配（手机 / 小屏） ===== */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     :root {
         --nav-h: 56px;
         --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -1988,7 +1988,7 @@ body.annotation-active #annotationLayer[data-tool="highlight"] { cursor: crossha
     font-variant-numeric: tabular-nums;
 }
 .stat-label { font-size: .74rem; color: var(--text-light); text-align: center; }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .study-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .stat-card { padding: 10px 6px; }
     .stat-num { font-size: 1.2rem; }
