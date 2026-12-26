@@ -1753,14 +1753,18 @@ function renderContent() {
     // 排序
     filtered = sortItems(filtered, state.sort);
 
-    // 统计
+    // 统计：学科筛选由 #subjectFilterCount 统一显示，此处仅在关键词或「只看实验」生效时补充结果数，
+    // 避免筛选区出现两次「共 169 条」
     const countEl = document.getElementById("resultCount");
     if (state.labOnly) {
         countEl.innerHTML = `共 <strong>${filtered.length}</strong> 个实验`;
-    } else if (state.keyword || state.category !== "all") {
+        countEl.hidden = false;
+    } else if (state.keyword) {
         countEl.innerHTML = `共 <strong>${filtered.length}</strong> 条结果`;
+        countEl.hidden = false;
     } else {
-        countEl.innerHTML = `共 <strong>${filtered.length}</strong> 条内容`;
+        countEl.innerHTML = '';
+        countEl.hidden = true;
     }
 
     // 渲染
@@ -2555,6 +2559,10 @@ function zkExportProgress() {
 
 function zkImportProgress(file) {
     if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+        zkToast('备份文件超过 20 MB 上限，已拒绝导入', 'error');
+        return;
+    }
     const reader = new FileReader();
     reader.onload = function () {
         let data;
@@ -2564,9 +2572,32 @@ function zkImportProgress(file) {
             zkToast('备份文件格式不匹配', 'error');
             return;
         }
+        // 深度结构校验：逐字段核对类型与容量，拒绝原型污染键与异常体积
+        const badKey = obj => obj && typeof obj === 'object' && Object.keys(obj).some(
+            k => k === '__proto__' || k === 'constructor' || k === 'prototype');
+        const plainObj = obj => obj && typeof obj === 'object' && !Array.isArray(obj) && !badKey(obj);
+        const p = data.qbProgress;
+        if (!plainObj(p) || (p.done !== undefined && !plainObj(p.done)) ||
+            (p.wrong !== undefined && !Array.isArray(p.wrong)) ||
+            (p.dailyLog !== undefined && !plainObj(p.dailyLog)) ||
+            (p.answers !== undefined && !plainObj(p.answers)) ||
+            (p.idx !== undefined && (!Number.isInteger(p.idx) || p.idx < 0)) ||
+            (p.dailyGoal !== undefined && (!Number.isInteger(p.dailyGoal) || p.dailyGoal < 1 || p.dailyGoal > 500))) {
+            zkToast('备份文件内部字段结构异常，已拒绝导入', 'error');
+            return;
+        }
+        const extra = ['sketches', 'whiteboard', 'geoboardScenes'];
+        for (const key of extra) {
+            if (data[key] === undefined) continue;
+            if (!plainObj(data[key])) { zkToast('备份文件的 ' + key + ' 字段结构异常，已拒绝导入', 'error'); return; }
+            if (JSON.stringify(data[key]).length > 8 * 1024 * 1024) {
+                zkToast('备份文件的 ' + key + ' 数据超过容量上限，已拒绝导入', 'error');
+                return;
+            }
+        }
         zkConfirm('导入会覆盖当前的答题进度与草稿数据，建议先导出备份。确定继续吗？', '导入学习数据', true).then(function (ok) {
             if (!ok) return;
-            qbProgress = Object.assign({ done: {}, wrong: [], idx: 0, dailyGoal: 20, dailyLog: {}, excludeMarkedDone: true, answers: {} }, data.qbProgress);
+            qbProgress = Object.assign({ done: {}, wrong: [], idx: 0, dailyGoal: 20, dailyLog: {}, excludeMarkedDone: true, answers: {} }, p);
             qbSave();
             if (data.sketches && typeof data.sketches === 'object') {
                 sketchStore = data.sketches;
@@ -4967,6 +4998,7 @@ document.getElementById("annotationCollapse").addEventListener("click", function
     delete annotationToolbar.dataset.autoHiddenByView; // 用户主动收起，视图切换时不自动恢复
     annotationToolbar.hidden = true;
     annotationFab.hidden = false;
+    document.body.classList.remove('annotation-bar-open');
 });
 
 annotationFab.addEventListener("click", function() {
@@ -4976,14 +5008,14 @@ annotationFab.addEventListener("click", function() {
     }
     annotationFab.hidden = true;
     annotationToolbar.hidden = false;
+    document.body.classList.add('annotation-bar-open');
 });
 
-// 移动端默认把批注工具栏收成悬浮球，避免常驻底部遮挡正文与题目；桌面端保持展开。
-if (window.matchMedia && window.matchMedia('(max-width: 767px)').matches) {
-    annotationToolbar.hidden = true;
-    annotationFab.hidden = false;
-    annotationToolbar.dataset.autoHiddenByView = '1';
-}
+// R-01：双端默认把批注工具栏收成悬浮球，避免常驻底部遮挡正文与题目；
+// 仅在刷题页点「在题目上直接批注」或主动点悬浮球时唤出，支持随时收起。
+annotationToolbar.hidden = true;
+annotationFab.hidden = false;
+annotationToolbar.dataset.autoHiddenByView = '1';
 
 annotationFab.addEventListener("pointerdown", function(event) {
     if (event.button !== 0) return;
@@ -5527,11 +5559,17 @@ function annotationBindQuestion(qid) {
 }
 
 function annotationOpenForQuestion() {
+    // R-01：批注工具栏默认隐藏，仅在刷题页点「在题目上直接批注」或点悬浮球时唤出
+    annotationToolbar.hidden = false;
+    annotationFab.hidden = true;
+    document.body.classList.add('annotation-bar-open');
+    delete annotationToolbar.dataset.autoHiddenByView;
     setAnnotationTool('pen');
     annotationHint.textContent = '在题目上按住并拖动圈画 · 按题自动保存';
     const card = document.querySelector('.quiz-question');
     if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+window.annotationOpenForQuestion = annotationOpenForQuestion;
 
 // ===== 批注绘制性能探针（浏览器控制台可执行 __annotationPerf.report()） =====
 window.__annotationPerfNow = (typeof performance !== "undefined" && performance.now)
@@ -5778,7 +5816,17 @@ qbRenderStats();
 
     // 题库预取：不再在 load 后立刻抢带宽（题库 gzip 约 850 KB，会拖慢首屏其它资源），
     // 改为「空闲时段 + 用户意图（悬停/聚焦/触摸刷题或测试入口）」两种时机触发，只加载一次。
+    // 省流模式（saveData）或弱网（2g/slow-2g/3g）下不自动空闲预取，仅按用户明确意图加载。
+    function shouldIdlePrefetch() {
+        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (!conn) return true;
+        if (conn.saveData) return false;
+        var slow = ['slow-2g', '2g', '3g'];
+        if (conn.effectiveType && slow.indexOf(conn.effectiveType) >= 0) return false;
+        return true;
+    }
     function schedulePrefetch() {
+        if (!shouldIdlePrefetch()) return;
         var go = function () { window.zkLoadQuestions(); };
         if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 });
         else setTimeout(go, 1800);

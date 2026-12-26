@@ -11,6 +11,11 @@
     --tabbar-h: 58px;
 }
 
+/* R-04 信息架构统一：学科筛选由 #subjectFilterBar 唯一承担，
+   隐藏与它语义重叠的细分类 chips，消除移动端两套 chip 与两次「共 169 条」 */
+.filter-chips { display: none !important; }
+.result-count[hidden] { display: none !important; }
+
 html {
     scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
@@ -116,7 +121,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     .footer { padding-bottom: calc(24px + var(--tabbar-h) + var(--safe-b)); }
     .back-to-top { bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px); }
     .sidebar-fab { bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px); }
-    .annotation-fab { bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px); }
+    /* 悬浮球默认收起批注工具：紧凑靠边，尽量不压正文末行 */
+    .annotation-fab {
+        right: 12px;
+        bottom: calc(var(--tabbar-h) + var(--safe-b) + 12px);
+        width: 44px;
+        height: 44px;
+        opacity: .9;
+    }
+    /* 批注栏展开时隐藏侧栏悬浮球，避免压住批注栏右侧「收起」按钮 */
+    body.annotation-bar-open .sidebar-fab { display: none; }
 
     /* 顶部导航去重：隐藏与底部 Tab 重复的快捷栏与右上角白板入口 */
     .navbar { height: var(--nav-h); padding: 0 12px; gap: 8px; }
@@ -124,7 +138,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     .navbar .quiz-nav-btn.wb-entry { display: none; }
     .navbar .logo { font-size: 1rem; }
     .navbar .quiz-nav-btn { margin-left: auto; padding: 6px 10px; font-size: .78rem; }
-    .search-section { top: var(--nav-h); padding: 8px 12px; gap: 8px; }
+    .search-section { position: static; margin-top: 0; padding: 8px 12px; gap: 8px; }
     .search-box { min-width: 0; flex: 1 1 100%; }
     .main-content { margin-top: 0; padding: 12px 12px 20px; }
     .subject-filter-bar { top: var(--nav-h); }
@@ -194,16 +208,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     /* 资料预览弹层全屏（与 preview.css 的移动端规则协同） */
     .download-item .dl-actions { gap: 6px; }
 
-    /* 批注工具栏移动端：单行横向滚动，不换行堆叠遮挡正文 */
+    /* 批注工具栏移动端（唯一定义）：按需唤出，单行横向滚动，不换行堆叠遮挡正文 */
     .annotation-toolbar {
-        max-width: calc(100vw - 16px);
+        left: 8px;
+        right: 8px;
         bottom: calc(var(--tabbar-h) + var(--safe-b) + 10px);
+        transform: none;
+        max-width: none;
         overflow-x: auto;
         flex-wrap: nowrap;
         scrollbar-width: none;
         padding: 6px 8px;
         gap: 4px;
     }
+    .annotation-tool { min-width: 44px; min-height: 44px; }
     .annotation-toolbar::-webkit-scrollbar { display: none; }
     .annotation-toolbar-label, .annotation-hint { display: none; }
     .annotation-tool { flex: 0 0 auto; padding: 6px 8px; font-size: .74rem; }

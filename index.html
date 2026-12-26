@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>中考复习 · 初中化学 · 初中物理 · 初中生物</title>
-<meta name="description" content="中考科学复习站：覆盖初中化学、物理、生物 169 个知识点、2061 道真题与 407 份复习资料，支持智能组卷、错题重做、在线预览与能力分析。">
-<meta name="keywords" content="中考复习,初中化学,初中物理,初中生物,知识点,题库,智能组卷,错题本">
+<title>中考复习 · 浙江中考科学（化学 / 物理 / 生物 / 地理）</title>
+<meta name="description" content="浙江中考科学复习站：覆盖化学、物理、生物、地理与地球与宇宙 169 个知识点、2061 道真题与 407 份复习资料（含语文、数学、英语、社政扩展资料区），支持智能组卷、错题重做、在线预览与能力分析。">
+<meta name="keywords" content="中考复习,浙江中考,初中科学,初中化学,初中物理,初中生物,地理,知识点,题库,智能组卷,错题本">
 <meta property="og:type" content="website">
 <meta property="og:title" content="中考复习 · 知识点 / 题库 / 资料一体">
 <meta property="og:description" content="169 个知识点 · 2061 道真题 · 407 份资料，支持在线预览、智能组卷与错题重做。">
@@ -130,16 +130,16 @@
     <span class="result-count" id="resultCount"></span>
 </div>
 
-<!-- ===== 学科筛选器（学习模块统一组件，所有二级子菜单共用） ===== -->
+<!-- ===== 学科筛选器（统一口径：浙江中考科学 + 综合，与题库板块字典对齐；语文/数学/英语/社政见资料区） ===== -->
 <div class="subject-filter-bar" id="subjectFilterBar" data-view-scope="preview">
     <span class="subject-filter-label">学科筛选</span>
     <div class="subject-chips" id="subjectChips">
         <button class="subject-chip active" data-subject="all" type="button">全部</button>
-        <button class="subject-chip" data-subject="语文" type="button">语文</button>
-        <button class="subject-chip" data-subject="数学" type="button">数学</button>
-        <button class="subject-chip" data-subject="英语" type="button">英语</button>
-        <button class="subject-chip" data-subject="科学" type="button">科学</button>
-        <button class="subject-chip" data-subject="社政" type="button">社政</button>
+        <button class="subject-chip" data-subject="化学" type="button">化学</button>
+        <button class="subject-chip" data-subject="物理" type="button">物理</button>
+        <button class="subject-chip" data-subject="生物" type="button">生物</button>
+        <button class="subject-chip" data-subject="地球与宇宙" type="button">地球与宇宙</button>
+        <button class="subject-chip" data-subject="综合" type="button">综合</button>
     </div>
     <span class="subject-filter-count" id="subjectFilterCount"></span>
 </div>
@@ -282,7 +282,7 @@
     <div class="qsearch-panel" id="qsearchPanel" role="dialog" aria-label="题目搜索" aria-hidden="true">
         <div class="qsearch-head">
             <h3><svg class="ui-icon" aria-hidden="true"><use href="#i-search"></use></svg> 全题库搜索</h3>
-            <button class="qsearch-close" id="qsearchClose" type="button" title="关闭搜索"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            <button class="qsearch-close" id="qsearchClose" type="button" title="关闭搜索" aria-label="关闭搜索"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
         </div>
         <div class="qsearch-bar">
             <input type="search" class="qsearch-input" id="qsearchInput" placeholder="输入题干、考点、知识点或答案关键词…" autocomplete="off">
@@ -423,7 +423,7 @@
 </main>
 
 <!-- 回到顶部 -->
-<button class="back-to-top" id="backToTop" title="回到顶部"><svg class="ui-icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg></button>
+<button class="back-to-top" id="backToTop" type="button" title="回到顶部" aria-label="回到顶部"><svg class="ui-icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg></button>
 
 </div><!-- /.view-shell -->
 
@@ -431,7 +431,7 @@
 <canvas class="annotation-ink-canvas" id="annotationInkCanvas" aria-hidden="true"></canvas>
 <canvas class="annotation-laser-canvas" id="annotationLaserCanvas" aria-hidden="true"></canvas>
 <svg class="annotation-layer" id="annotationLayer" aria-hidden="true"></svg>
-<div class="annotation-toolbar" id="annotationToolbar" role="toolbar" aria-label="临时批注工具">
+<div class="annotation-toolbar" id="annotationToolbar" role="toolbar" aria-label="临时批注工具" hidden>
     <button class="annotation-tool" id="annotationCollapse" type="button" aria-label="收起批注工具" title="收起为可拖动悬浮球"><svg class="ui-icon" aria-hidden="true"><use href="#i-minus"></use></svg></button>
     <span class="annotation-toolbar-label">临时标注</span>
     <button class="annotation-tool" type="button" data-annotation-tool="note" aria-pressed="false" title="点击页面位置添加文字批注"><svg class="ui-icon" aria-hidden="true"><use href="#i-note"></use></svg> 批注</button>
@@ -456,13 +456,13 @@
     <button class="annotation-tool annotation-tool-clear" type="button" data-annotation-action="clear" title="清除所有临时标注"><svg class="ui-icon" aria-hidden="true"><use href="#i-trash"></use></svg> 清除</button>
     <span class="annotation-hint" id="annotationHint">仅当前页面有效，刷新后清空</span>
 </div>
-<button class="annotation-fab" id="annotationFab" type="button" aria-label="展开批注工具" title="点击展开，拖动移动" hidden><svg class="ui-icon" aria-hidden="true"><use href="#i-pen"></use></svg></button>
+<button class="annotation-fab" id="annotationFab" type="button" aria-label="展开批注工具" title="点击展开，拖动移动"><svg class="ui-icon" aria-hidden="true"><use href="#i-pen"></use></svg></button>
 
 
 <!-- 图片灯箱 -->
 <div class="lightbox" id="lightbox">
     <span class="lightbox-close" id="lightboxClose">&times;</span>
-    <img src="" alt="" id="lightboxImg">
+    <img alt="" id="lightboxImg">
     <div class="lightbox-caption" id="lightboxCaption"></div>
 </div>
 

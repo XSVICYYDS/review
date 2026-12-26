@@ -117,9 +117,10 @@ body {
 }
 
 /* ===== 搜索区域 ===== */
+/* R-01：去掉一层固定吸顶，搜索筛选随内容流排布，桌面固定层仅留 navbar（64px） */
 .search-section {
-    position: fixed;
-    top: 64px; left: 0; right: 0;
+    position: static;
+    margin-top: 64px;
     background: rgba(255,255,255,.92);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -221,7 +222,7 @@ body {
 
 /* ===== 主内容区 ===== */
 .main-content {
-    margin-top: 132px;
+    margin-top: 12px;
     padding: 24px;
     max-width: 960px;
     margin-left: auto;
@@ -1359,7 +1360,7 @@ a.quiz-nav-btn.wb-entry {
     .search-box { min-width: 180px; }
     .search-box input { height: 36px; font-size: .85rem; }
 
-    .main-content { padding: 12px; margin-top: 124px; }
+    .main-content { padding: 12px; margin-top: 12px; }
     .content-item .item-header { padding: 10px 12px 4px; }
     .content-item .item-emoji { font-size: 1.2rem; width: 30px; height: 30px; }
     .pitfall-row { font-size: .76rem; }
@@ -1436,18 +1437,18 @@ a.quiz-nav-btn.wb-entry {
     pointer-events: none;
 }
 
+/* R-01：默认隐藏、按需唤出；桌面端展开后为右下角紧凑工具条，不横穿页面底部遮挡正文 */
 .annotation-toolbar {
     position: fixed;
-    left: 50%;
+    right: 20px;
     bottom: 20px;
-    transform: translateX(-50%);
     z-index: 1200;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
-    max-width: calc(100vw - 24px);
+    max-width: min(520px, calc(100vw - 24px));
     padding: 8px 10px;
-    overflow-x: auto;
     border: 1px solid var(--border);
     border-radius: 14px;
     background: rgba(255,255,255,.96);
@@ -1546,7 +1547,7 @@ a.quiz-nav-btn.wb-entry {
 .annotation-fab {
     position: fixed;
     right: 22px;
-    bottom: 88px;
+    bottom: 20px;
     z-index: 1201;
     display: flex;
     width: 56px;
@@ -1615,21 +1616,7 @@ body.annotation-active #annotationLayer[data-tool="pen"],
 body.annotation-active #annotationLayer[data-tool="circle"],
 body.annotation-active #annotationLayer[data-tool="highlight"] { cursor: crosshair; }
 
-@media (max-width: 600px) {
-    .annotation-toolbar {
-        bottom: 10px;
-        gap: 3px;
-        padding: 6px;
-    }
-
-    .annotation-toolbar-label,
-    .annotation-hint { display: none; }
-
-    .annotation-tool { padding: 5px 7px; font-size: .73rem; }
-    .annotation-setting { gap: 3px; padding: 0 2px; }
-    .annotation-thickness { width: 52px; }
-    .annotation-fab { right: 16px; bottom: 76px; width: 52px; height: 52px; }
-}
+/* 批注工具栏的移动端规则统一收敛到 responsive.css（避免断点重叠与覆盖漂移） */
 
 /* ===== 移动端适配（手机 / 小屏） ===== */
 @media (max-width: 767px) {
@@ -1677,10 +1664,10 @@ body.annotation-active #annotationLayer[data-tool="highlight"] { cursor: crossha
         font-size: .8rem;
     }
 
-    /* 搜索区：粘性定位在导航栏下方，允许换行但不再覆盖正文 */
+    /* 搜索区：随内容流排布，移动端不再占去常驻吸顶高度遮挡正文（R-01） */
     .search-section {
-        position: sticky;
-        top: var(--nav-h);
+        position: static;
+        margin-top: 0;
         padding: 8px 10px;
         gap: 8px;
         align-items: stretch;
@@ -1803,26 +1790,7 @@ body.annotation-active #annotationLayer[data-tool="highlight"] { cursor: crossha
     .sketch-canvas { height: 46vh; min-height: 220px; }
     .sketch-hint-text { font-size: .74rem; }
 
-    /* 批注工具栏 */
-    .annotation-toolbar {
-        left: 8px;
-        right: 8px;
-        bottom: calc(8px + var(--safe-bottom));
-        transform: none;
-        max-width: none;
-        gap: 6px;
-        padding: 8px;
-    }
-    .annotation-tool { min-width: 44px; min-height: 44px; padding: 8px 10px; font-size: .82rem; }
-    .annotation-color { width: 36px; height: 36px; }
-    .annotation-thickness { width: 80px; }
-    .annotation-thickness-value { min-width: 26px; }
-    .annotation-fab {
-        right: 12px;
-        bottom: calc(72px + var(--safe-bottom));
-        width: 56px;
-        height: 56px;
-    }
+    /* 批注工具栏与悬浮球的移动端规则统一收敛到 responsive.css */
     .annotation-note-card { max-width: calc(100vw - 32px); }
 
     .back-to-top {

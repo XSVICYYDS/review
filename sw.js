@@ -5,27 +5,40 @@
  *   JS / CSS / 数据 network-first → 失败回落缓存（保证更新及时，离线仍可用）
  *   图片 / 字体    cache-first（体积大、变动少）
  * ============================================================ */
-const VERSION = 'zk-review-v4';
+const VERSION = 'zk-review-v5';
 const CORE_CACHE = VERSION + '-core';
 const RUNTIME_CACHE = VERSION + '-runtime';
 
 const CORE_ASSETS = [
     './',
     './index.html',
+    './whiteboard.html',
     './assets/css/ui-feedback.css',
     './assets/css/style.css',
     './assets/css/modules.css',
     './assets/css/preview.css',
     './assets/css/beauty.css',
     './assets/css/responsive.css',
+    './assets/css/whiteboard.css',
+    './assets/css/geoboard.css',
+    './assets/vendor/katex/katex.min.css',
     './assets/js/icons.js',
     './assets/js/ui-feedback.js',
     './assets/js/config.js',
     './assets/js/preview.js',
     './assets/js/app.js',
     './assets/js/modules.js',
+    './assets/js/ink-core.js',
+    './assets/js/whiteboard.js',
     './assets/js/geoboard-register.js',
+    './assets/js/geoboard/geoboard.js',
+    './assets/js/geoboard/math.js',
+    './assets/js/geoboard/model.js',
+    './assets/vendor/katex/katex.min.js',
+    './assets/vendor/katex/auto-render.min.js',
     './assets/data/materials.js',
+    './assets/data/questions.js',
+    './assets/data/qb-images.js',
     './site.webmanifest'
 ];
 

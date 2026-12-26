@@ -8,6 +8,26 @@
 
     var $ = function (id) { return document.getElementById(id); };
     var toast = function (m, k) { return global.zkToast ? global.zkToast(m, k) : console.log(m); };
+    // 富文本笔记白名单清洗：仅保留排版标签与纯文本，剥离外链图片、style 与 on* 事件属性
+    var NOTE_ALLOWED = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, BR: 1, P: 1, DIV: 1, UL: 1, OL: 1, LI: 1, H3: 1 };
+    function sanitizeNoteHtml(html) {
+        var doc = document.implementation.createHTMLDocument('');
+        doc.body.innerHTML = String(html || '');
+        function clean(node) {
+            var out = '';
+            node.childNodes.forEach(function (ch) {
+                if (ch.nodeType === 3) {
+                    out += ch.nodeValue.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                } else if (ch.nodeType === 1) {
+                    var tag = ch.tagName.toUpperCase();
+                    var inner = clean(ch);
+                    out += NOTE_ALLOWED[tag] ? (tag === 'BR' ? '<br>' : '<' + tag.toLowerCase() + '>' + inner + '</' + tag.toLowerCase() + '>') : inner;
+                }
+            });
+            return out;
+        }
+        return clean(doc.body);
+    }
     // 六维能力图谱：五门学科 + 综合维度（满足六边形结构）
     var SUBJECTS = ['语文', '数学', '英语', '科学', '社政', '综合'];
     // 学科筛选状态：切换子菜单保持记忆；刷新重置（不加 localStorage）
@@ -58,17 +78,17 @@
         if (searchSection) searchSection.style.display = showContent ? '' : 'none';
         if (contentArea) contentArea.style.display = showContent ? '' : 'none';
         if (legendBar) legendBar.style.display = showContent ? '' : 'none';
-        // 批注工具栏仅在内容视图显示；其他视图收起为悬浮球，避免横穿页面底部。
+        // R-01：批注工具栏默认隐藏、按需唤出；切离内容视图时收起为悬浮球，
+        // 回到内容视图不再自动展开（避免常驻遮挡正文），并同步 aria-hidden。
         var annBar = $('annotationToolbar'), annFab = $('annotationFab');
         if (!showContent && annBar && !annBar.hidden) {
             annBar.hidden = true;
-            annBar.dataset.autoHiddenByView = '1'; // 标记为本模块自动收起
+            annBar.setAttribute('aria-hidden', 'true');
+            annBar.dataset.autoHiddenByView = '1';
+            document.body.classList.remove('annotation-bar-open');
             if (annFab) annFab.hidden = false;
-        } else if (showContent && annBar && annBar.hidden && annBar.dataset.autoHiddenByView === '1') {
-            // 仅恢复本模块自动收起的工具栏，尊重用户手动收起的选择
-            annBar.hidden = false;
-            delete annBar.dataset.autoHiddenByView;
-            if (annFab) annFab.hidden = true;
+        } else if (annBar) {
+            annBar.setAttribute('aria-hidden', annBar.hidden ? 'true' : 'false');
         }
     }
     global.zkSyncContentView = syncContentView;
@@ -248,18 +268,20 @@
         applySubjectFilter(currentView);
     });
 
+    // 统一学科字典：与题库板块（化学/物理/生物/地球与宇宙/综合）及知识点分类同源
+    var CAT_SUBJECT = { chem: '化学', metal: '化学', phys: '物理', bio: '生物', notes: '综合', motivation: '综合', writing: '综合' };
+    var Q_SUBJECT = { '化学': '化学', '物理': '物理', '生物': '生物', '地球与宇宙': '地球与宇宙', '地理': '地球与宇宙', '综合': '综合' };
     function subjectOfItem(item) {
-        var s = item.s || item.cat || '';
-        // 现有知识点分类：chem/phys/metal/bio/notes/motivation/writing → 映射到新学科体系
-        if (s === 'phys' || s === '物理' || s === 'chem' || s === '化学' || s === 'metal' || s === 'bio' || s === '生物') return '科学';
-        // 科学笔记（化学基础 / 物理与化学综合）属于科学，不是语文
-        if (s === 'notes') return '科学';
-        if (s === 'motivation' || s === 'writing') return '语文';
-        return '科学';
+        return CAT_SUBJECT[item.s || item.cat] || '综合';
     }
+    // 学科筛选/组卷题库口径：对齐浙江中考科学的细分板块
+    function subjectOfQuestionBank(q) {
+        return Q_SUBJECT[q.s || ''] || '综合';
+    }
+    // 能力雷达与测试明细口径：六维（语文/数学/英语/科学/社政/综合），题库整体归「科学」
     function subjectOfQuestion(q) {
         var s = q.s || '';
-        if (s === '物理' || s === '化学' || s === '生物' || s === '地球与宇宙' || s === '综合') return '科学';
+        if (s === '物理' || s === '化学' || s === '生物' || s === '地球与宇宙' || s === '地理' || s === '综合') return '科学';
         return '科学';
     }
     function applySubjectFilter(view) {
@@ -269,37 +291,22 @@
             // 题库尚未就绪：不按筛选处理，交给 qbBuildList/qbRender 渲染「加载中 / 加载失败」
             if (!(global.zkQuestions || []).length) {
                 if (typeof global.qbBuildList === 'function') global.qbBuildList();
-                if (countEl) {
-                    countEl.textContent = (window.__zkQState === 'error') ? '题库加载失败' : '题库加载中…';
-                }
+                if (countEl) countEl.textContent = (window.__zkQState === 'error') ? '题库加载失败' : '题库加载中…';
                 return;
             }
-            // 题库为中考科学题库：非科学学科无对应题目，此时保持全量展示并明确提示，
-            // 避免下拉框被置为空值后题目列表静默变空（原实现的缺陷）。
+            // 学科筛选与题库板块下拉框共用同一套字典，直接对齐选项值
             var sel = $('quizSection');
-            var bankIsScience = (subject === 'all' || subject === '科学');
+            var values = [];
+            if (sel) for (var oi = 0; oi < sel.options.length; oi++) values.push(sel.options[oi].value);
+            var chosen = (subject !== 'all' && values.indexOf(subject) >= 0) ? subject : 'all';
             if (sel) {
-                var values = [];
-                for (var oi = 0; oi < sel.options.length; oi++) values.push(sel.options[oi].value);
-                var chosen;
-                if (bankIsScience) chosen = 'all';
-                else if (values.indexOf(subject) >= 0) chosen = subject;
-                else {
-                    chosen = 'all';
-                    if (!warnedScienceOnly) {
-                        warnedScienceOnly = true;
-                        toast('当前题库仅包含科学学科题目，已为你显示全部题目', 'info', 3600);
-                    }
-                }
                 sel.value = chosen;
                 // 同步多选组件状态（若有），避免 select.value 与勾选框不一致
                 if (typeof global.zkSetMultiSelect === 'function') global.zkSetMultiSelect('quizSection', chosen);
                 if (typeof global.qbBuildList === 'function') global.qbBuildList();
             }
-            if (countEl) {
-                if (bankIsScience) countEl.textContent = subject === 'all' ? '全部学科' : '科学 · 共 ' + (global.zkQuestions || []).length + ' 题';
-                else countEl.textContent = subject + ' · 题库暂无该学科';
-            }
+            var qs = (global.zkQuestions || []).filter(function (q) { return chosen === 'all' || q.s === chosen; });
+            if (countEl) countEl.textContent = '共 ' + qs.length + ' 题' + (chosen === 'all' ? '（全部学科）' : '（' + chosen + '）');
             return;
         }
         if (view === 'test') {
@@ -310,18 +317,31 @@
         var items = (global.zkData || []);
         var filtered = subject === 'all' ? items : items.filter(function (it) { return subjectOfItem(it) === subject; });
         if (view === 'preview' || view === 'review') renderKnowledgeList(view, filtered);
-        if (countEl) countEl.textContent = '共 ' + filtered.length + ' 条' + (subject === 'all' ? '' : '（' + subject + '）');
+        if (countEl) countEl.textContent = '共 ' + filtered.length + ' 条' + (subject === 'all' ? '知识点' : '（' + subject + '）');
     }
-    var warnedScienceOnly = false;
 
     /* ---------- 3. 学习：预习 / 复习 知识列表 ---------- */
     var LIST_PAGE = 60;
     var listCache = {}; // view -> { key, host, items, shown }
+    function tableSnippet(it) {
+        var t = it.table;
+        if (!t || !Array.isArray(t.headers)) return '';
+        var heads = t.headers.slice(0, 4).map(function (h) { return String(h); });
+        var rows = Array.isArray(t.rows) ? t.rows.length : 0;
+        var first = (t.rows && t.rows[0] && Array.isArray(t.rows[0]))
+            ? t.rows[0].slice(0, 2).map(function (c) { return String(c); }) : [];
+        var parts = [];
+        if (heads.length) parts.push('表头：' + heads.join(' / '));
+        if (first.length) parts.push('首行：' + first.join(' / '));
+        parts.push('共 ' + rows + ' 行');
+        return parts.join(' · ');
+    }
     function cardHtml(it) {
-        var snippet = String(it.body || '').replace(/<[^>]+>/g, '').slice(0, 90);
+        var isTable = !!(it.table && Array.isArray(it.table.headers));
+        var snippet = isTable ? tableSnippet(it) : String(it.body || '').replace(/<[^>]+>/g, '').slice(0, 90);
         return '<article class="mod-card" data-kid="' + escapeHtml(String(it.id)) + '" role="button" tabindex="0" title="点击查看详情">' +
             '<h3>' + escapeHtml(it.title || '未命名') + '</h3>' +
-            '<p>' + escapeHtml(snippet) + '…</p>' +
+            '<p>' + escapeHtml(snippet) + (isTable ? '' : '…') + '</p>' +
             '<div class="mod-card-meta">' + escapeHtml(subjectOfItem(it)) + ' · ' + escapeHtml(it.type || '') +
             '<span class="mod-card-more">查看详情 →</span></div></article>';
     }
@@ -577,8 +597,8 @@
     function testPool() {
         var subject = subjectState.test || 'all';
         var bank = global.zkQuestions || [];
-        if (subject === 'all' || subject === '科学') return bank.slice();
-        return bank.filter(function (x) { return subjectOfQuestion(x) === subject; });
+        if (subject === 'all') return bank.slice();
+        return bank.filter(function (x) { return subjectOfQuestionBank(x) === subject; });
     }
     function renderTestConfig() {
         var pool = testPool();
@@ -1565,6 +1585,18 @@
         $('noteSaveBtn').addEventListener('click', function () { saveCurrentNote(); });
         $('noteDeleteBtn').addEventListener('click', function () { deleteCurrentNote(); });
         $('noteSearch').addEventListener('input', renderNoteList);
+        // 粘贴富文本时做白名单清洗，防止外链图片、内联样式与事件属性进入笔记
+        editor.addEventListener('paste', function (e) {
+            var html = e.clipboardData && e.clipboardData.getData('text/html');
+            if (!html) return; // 纯文本粘贴交给浏览器默认行为
+            e.preventDefault();
+            var clean = sanitizeNoteHtml(html);
+            if (document.queryCommandSupported && document.queryCommandSupported('insertHTML')) {
+                document.execCommand('insertHTML', false, clean);
+            } else {
+                document.execCommand('insertText', false, clean.replace(/<[^>]+>/g, ''));
+            }
+        });
         document.querySelector('.note-editor-toolbar').addEventListener('click', function (e) {
             var b = e.target.closest('[data-note-cmd]');
             if (!b) return;
@@ -1598,7 +1630,7 @@
         var title = $('noteTitle').value.trim() || '未命名笔记';
         if (!n) { n = { id: currentNoteId }; notes.unshift(n); }
         n.title = title;
-        n.content = $('noteEditor').innerHTML;
+        n.content = sanitizeNoteHtml($('noteEditor').innerHTML);
         n.tags = editingTags.slice();
         n.updated = Date.now();
         if (saveNotes()) { renderNoteList(); toast('笔记已保存', 'success'); }
@@ -1616,7 +1648,7 @@
         if (!n) return;
         currentNoteId = n.id; editingTags = (n.tags || []).slice();
         $('noteTitle').value = n.title || '';
-        $('noteEditor').innerHTML = n.content || '';
+        $('noteEditor').innerHTML = sanitizeNoteHtml(n.content || '');
         renderNoteTagPreview();
     }
     function renderNoteList() {
